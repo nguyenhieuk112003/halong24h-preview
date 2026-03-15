@@ -23,9 +23,12 @@
 15. [Tailwind CSS](#-tailwind-css)
 16. [Error Handling](#-error-handling)
 17. [Testing](#-testing)
-18. [Git Convention](#-git-convention)
-19. [Best Practices](#-best-practices)
-20. [Những Điều KHÔNG Làm](#-những-điều-không-làm)
+18. [Security](#-security)
+19. [Code Review Checklist](#-code-review-checklist)
+20. [Image Handling](#-image-handling)
+21. [Git Convention](#-git-convention)
+22. [Best Practices](#-best-practices)
+23. [Những Điều KHÔNG Làm](#-những-điều-không-làm)
 
 ---
 
@@ -1927,6 +1930,343 @@ class RoomTest extends TestCase
 - `actingAs($user)` cho authenticated tests
 - Assert methods: `assertStatus()`, `assertInertia()`, `assertRedirect()`, `assertDatabaseHas()`
 - Test command: `php artisan test`
+
+### Edge Case Testing
+
+```php
+// Kiểm tra boundary values
+public function test_booking_rejects_past_dates(): void
+{
+    $response = $this->post(route('booking.store'), [
+        'check_in' => now()->subDay()->toDateString(), // Ngày quá khứ
+        'check_out' => now()->toDateString(),
+    ]);
+    $response->assertSessionHasErrors('check_in');
+}
+
+public function test_booking_rejects_checkout_before_checkin(): void
+{
+    $response = $this->post(route('booking.store'), [
+        'check_in' => '2026-04-10',
+        'check_out' => '2026-04-09', // Trước check_in
+    ]);
+    $response->assertSessionHasErrors('check_out');
+}
+
+// Kiểm tra concurrent booking (double booking)
+public function test_room_cannot_be_double_booked(): void
+{
+    // Create existing booking
+    Booking::factory()->create([
+        'room_id' => $this->room->id,
+        'check_in' => '2026-04-10',
+        'check_out' => '2026-04-12',
+        'booking_status' => 'confirmed',
+    ]);
+
+    // Try overlapping booking
+    $response = $this->postJson(route('booking.check'), [
+        'room_id' => $this->room->id,
+        'check_in' => '2026-04-11',
+        'check_out' => '2026-04-13',
+    ]);
+    $response->assertJson(['status' => 'unavailable']);
+}
+```
+
+**Quy tắc Edge Cases cần test:**
+- **Dates**: quá khứ, check_out <= check_in, cùng ngày, khoảng cách quá dài
+- **Numbers**: 0, âm, quá lớn, decimal cho integer field
+- **Strings**: empty, quá dài, chứa HTML/script tags, Unicode
+- **Auth**: guest truy cập admin, user truy cập booking người khác
+- **Concurrent**: double booking, race conditions
+- **Empty data**: room không có ảnh, cruise không có cabin
+
+---
+
+## 🔒 Security
+
+### OWASP Top 10 Checklist
+
+#### 1. SQL Injection Prevention
+
+```php
+// ✅ ĐÚNG — Eloquent tự escape
+Room::where('name_vi', 'like', "%{$search}%")->get();
+Room::findOrFail($id);
+
+// ❌ SAI — raw query không escape
+DB::select("SELECT * FROM rooms WHERE name = '$input'");
+```
+
+**Quy tắc:**
+- **LUÔN** dùng Eloquent ORM hoặc Query Builder — tự động parameterized
+- **KHÔNG BAO GIỜ** nối string trực tiếp vào raw SQL
+- Nếu bắt buộc dùng `DB::raw()`, **phải** dùng bindings: `DB::select('... WHERE id = ?', [$id])`
+
+#### 2. XSS Prevention
+
+```vue
+<!-- ✅ ĐÚNG — Vue auto-escapes -->
+<p>{{ room.name_vi }}</p>
+<p>{{ t('message') }}</p>
+
+<!-- ❌ SAI — v-html cho phép inject script -->
+<p v-html="userInput"></p>
+```
+
+**Quy tắc:**
+- **KHÔNG dùng `v-html`** với dữ liệu từ user input
+- Vue `{{ }}` tự động escape HTML — an toàn mặc định
+- Nếu cần render HTML (từ admin CMS), phải sanitize bằng DOMPurify trước
+
+#### 3. CSRF Protection
+
+```php
+// Laravel Inertia tự động gửi CSRF token qua cookie
+// Không cần thêm @csrf trong form — Inertia xử lý
+
+// Với JSON API riêng, đảm bảo middleware 'web' có VerifyCsrfToken
+```
+
+**Quy tắc:**
+- Inertia.js tự xử lý CSRF — không cần config thêm
+- Tất cả POST/PUT/PATCH/DELETE routes phải qua middleware `web`
+- API routes (nếu có) dùng token-based auth thay vì session
+
+#### 4. Mass Assignment Protection
+
+```php
+// Model dùng $guarded = [] — phụ thuộc hoàn toàn vào validation
+// ⚠️ Form Request / $request->validate() PHẢI cover tất cả fields
+
+// ✅ ĐÚNG — chỉ lưu validated data
+$room = Room::create($request->validated());
+
+// ❌ SAI — lưu toàn bộ request (có thể chứa is_admin, etc.)
+$room = Room::create($request->all());
+```
+
+**Quy tắc:**
+- **LUÔN** dùng `$request->validated()` — không dùng `$request->all()`
+- Form Request phải khai báo **tất cả fields được phép**
+- Các field nhạy cảm (`is_admin`, `role`, `password`) không được có trong DTO/Form Request trừ khi cố ý
+
+#### 5. Authentication & Authorization (IDOR Prevention)
+
+```php
+// ✅ ĐÚNG — Kiểm tra quyền sở hữu
+public function show(Booking $booking)
+{
+    // Admin xem tất cả, user chỉ xem booking của mình
+    if (!auth()->user()->is_admin && $booking->user_id !== auth()->id()) {
+        abort(403);
+    }
+    // ...
+}
+
+// ✅ ĐÚNG — Scope query theo user
+$bookings = Booking::where('user_id', auth()->id())->get();
+```
+
+**Quy tắc:**
+- Admin routes **phải** có middleware `['auth', 'admin']`
+- User resources **phải** kiểm tra ownership: `$model->user_id === auth()->id()`
+- Không tin tưởng user ID từ request — luôn dùng `auth()->id()`
+- Route model binding tự tìm theo ID — phải thêm ownership check
+
+#### 6. Rate Limiting
+
+```php
+// bootstrap/app.php hoặc RouteServiceProvider
+RateLimiter::for('login', function (Request $request) {
+    return Limit::perMinute(5)->by($request->ip());
+});
+
+RateLimiter::for('booking', function (Request $request) {
+    return Limit::perMinute(10)->by(optional($request->user())->id ?: $request->ip());
+});
+
+RateLimiter::for('contact', function (Request $request) {
+    return Limit::perMinute(3)->by($request->ip());
+});
+
+// Áp dụng trong routes
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
+Route::post('/booking/store', [BookingController::class, 'store'])->middleware('throttle:booking');
+```
+
+**Quy tắc cần Rate Limit:**
+- Login: **5 requests/phút** per IP
+- Booking: **10 requests/phút** per user
+- Contact form: **3 requests/phút** per IP
+- API endpoints: **60 requests/phút** per user
+
+#### 7. Input Sanitization
+
+```php
+// Trong Form Request hoặc Controller
+$validated = $request->validate([
+    'guest_name' => 'required|string|max:100',      // max length luôn có
+    'guest_phone' => 'required|string|max:20',       // giới hạn ký tự
+    'guest_email' => 'nullable|email|max:100',       // email format
+    'note' => 'nullable|string|max:500',             // giới hạn text
+]);
+
+// Strip HTML tags cho text fields nếu cần
+$name = strip_tags($request->guest_name);
+```
+
+**Quy tắc:**
+- **LUÔN** có `max:` cho string fields
+- Email fields dùng `email` rule
+- URL fields dùng `url` rule
+- Integer fields dùng `integer|min:0|max:X`
+- File uploads: kiểm tra `mimes:`, `max:` (KB)
+
+#### 8. Sensitive Data
+
+```php
+// .env — KHÔNG commit
+TELEGRAM_BOT_TOKEN=xxx
+ZALO_OA_ACCESS_TOKEN=xxx
+DB_PASSWORD=xxx
+
+// config/services.php — Đọc từ .env
+'telegram' => [
+    'bot_token' => env('TELEGRAM_BOT_TOKEN'),
+    'chat_id' => env('TELEGRAM_CHAT_ID'),
+],
+```
+
+**Quy tắc:**
+- `.env` trong `.gitignore` — **KHÔNG BAO GIỜ commit**
+- `.env.example` chỉ chứa key names, không có values
+- Passwords phải hash bằng `Hash::make()` — **KHÔNG lưu plain text**
+- API tokens trong `config/services.php` reference `env()`
+- Logging: **KHÔNG** log passwords, tokens, hoặc PII
+
+#### 9. HTTP Security Headers
+
+```php
+// Trong middleware hoặc web server config
+// Content-Security-Policy, X-Frame-Options, X-Content-Type-Options
+// Laravel tự set nhiều headers, nhưng nên verify:
+
+// config/session.php
+'secure' => env('SESSION_SECURE_COOKIE', true),  // HTTPS only
+'http_only' => true,                               // Không cho JS access
+'same_site' => 'lax',                              // CSRF protection
+```
+
+---
+
+## 📝 Code Review Checklist
+
+Mỗi PR / code change **phải** được review theo checklist sau:
+
+### Functional Review
+
+| # | Check | Mô tả |
+|---|-------|-------|
+| 1 | ✅ Logic đúng | Code thực hiện đúng yêu cầu business |
+| 2 | ✅ Edge cases | Xử lý null, empty, boundary values |
+| 3 | ✅ Error handling | Try-catch cho external calls, validation cho user input |
+| 4 | ✅ N+1 queries | Dùng `with()` / `load()` cho relationships |
+| 5 | ✅ Pagination | List endpoints phải paginate, không `->get()` all |
+
+### Security Review
+
+| # | Check | Mô tả |
+|---|-------|-------|
+| 1 | 🔒 Validation | Tất cả input được validate (Form Request hoặc inline) |
+| 2 | 🔒 Authorization | Admin routes có middleware, ownership check cho user data |
+| 3 | 🔒 Mass assignment | Dùng `$request->validated()`, không `$request->all()` |
+| 4 | 🔒 No v-html | Không dùng `v-html` với user data |
+| 5 | 🔒 Rate limiting | Login, booking, contact có throttle |
+| 6 | 🔒 No secrets | Không hardcode credentials, tokens, passwords |
+
+### Convention Review
+
+| # | Check | Mô tả |
+|---|-------|-------|
+| 1 | 📏 Naming | Đúng convention (PascalCase, camelCase, snake_case) |
+| 2 | 📏 File location | File đúng folder theo architecture |
+| 3 | 📏 i18n | UI text dùng `t()` hoặc `isVi`, không hardcode |
+| 4 | 📏 Tailwind | Dùng utility classes, custom color palette |
+| 5 | 📏 Composition API | `<script setup>` only, đúng import order |
+
+### Performance Review
+
+| # | Check | Mô tả |
+|---|-------|-------|
+| 1 | ⚡ Eager loading | Không có N+1, dùng `with()` |
+| 2 | ⚡ Pagination | `paginate()` cho list, không `get()` all |
+| 3 | ⚡ Indexes | Columns trong `where()` có DB index |
+| 4 | ⚡ Lazy props | Inertia dùng `fn()` cho heavy data |
+| 5 | ⚡ Image lazy load | `loading="lazy"` cho images dưới fold |
+
+---
+
+## 🖼️ Image Handling
+
+### Image Path Resolution
+
+Dự án hỗ trợ cả **external URLs** và **local storage paths**.
+
+#### Composable `useImage`
+
+```js
+// resources/js/composables/useImage.js
+import { useImage } from '@/composables/useImage';
+
+const { resolveImage, getRoomThumb, placeholder } = useImage();
+
+// Tự detect URL vs local path
+resolveImage('https://images.unsplash.com/...', 'rooms'); // → returns URL as-is
+resolveImage('photo.jpg', 'rooms');                         // → /storage/rooms/photo.jpg
+resolveImage(null);                                          // → placeholder image
+```
+
+#### Sử dụng trong Vue
+
+```vue
+<!-- Room images (từ images relationship) -->
+<img :src="getRoomThumb(room)" />
+<img :src="resolveImage(img.image, 'rooms')" />
+
+<!-- Cruise/Service images (field trực tiếp) -->
+<img :src="cruise.image || placeholder" />
+<img :src="service.image || placeholder" />
+```
+
+**Quy tắc:**
+- **Room images**: Luôn dùng `getRoomThumb()` hoặc `resolveImage(img.image, 'rooms')` — **KHÔNG** hardcode `/storage/rooms/`
+- **Cruise/Service images**: Dùng trực tiếp `model.image` vì lưu full URL
+- **Fallback**: Luôn có `|| placeholder` cho trường hợp image null
+- **Lazy loading**: Thêm `loading="lazy"` cho images ngoài viewport
+- **Alt text**: Luôn có `:alt` attribute với tên entity
+
+### Storage Setup
+
+```bash
+# Tạo symlink (chỉ cần chạy 1 lần)
+php artisan storage:link
+
+# Structure
+storage/app/public/
+├── rooms/          # Room images
+├── cruises/        # Cruise images
+└── services/       # Service images
+```
+
+### Unsplash Guidelines (cho seed data)
+
+Khi dùng Unsplash images cho seed/demo data:
+- Format URL: `https://images.unsplash.com/photo-{ID}?w=800&q=80`
+- Params: `w=800` (width), `q=80` (quality) — tối ưu cho web
+- Mỗi entity dùng **ảnh khác nhau** — không trùng lặp
+- Chọn ảnh **đúng chủ đề**: cruise → boat/bay, service → matching activity
 
 ---
 

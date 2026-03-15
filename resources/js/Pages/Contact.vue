@@ -215,7 +215,7 @@ async function submitForm() {
                         <h2 class="font-display text-3xl font-bold text-navy-600 mb-2">{{ t('find_us') }}</h2>
                         <p class="text-navy-400 mb-8">{{ t('find_us_desc') }}</p>
 
-                        <div class="rounded-2xl overflow-hidden shadow-luxury h-[400px] lg:h-full lg:min-h-[500px]">
+                        <div class="rounded-2xl overflow-hidden shadow-luxury h-[400px] lg:h-[500px]">
                             <iframe
                                 src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d59587.97785449!2d107.0448!3d20.9517!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x314a5796518cee87%3A0x55c6b0bcc85478f!2sBai%20Chay%2C%20Ha%20Long%2C%20Quang%20Ninh!5e0!3m2!1sen!2s!4v1"
                                 width="100%"

@@ -12,9 +12,9 @@ class AdminUserSeeder extends Seeder
     {
         DB::table('users')->insert([
             'name'              => 'Admin',
-            'email'             => 'admin@halong24h.com',
-            'phone'             => '0325992001',
-            'password'          => Hash::make('Abcd@1234'),
+            'email'             => env('ADMIN_EMAIL', 'admin@halong24h.com'),
+            'phone'             => env('ADMIN_PHONE', '0000000000'),
+            'password'          => Hash::make(env('ADMIN_PASSWORD', 'ChangeMe!@#2026')),
             'is_admin'          => true,
             'status'            => true,
             'email_verified_at' => now(),

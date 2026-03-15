@@ -163,7 +163,7 @@ const itineraryByDay = computed(() => {
 
                 <div class="lg:grid lg:grid-cols-3 lg:gap-10">
                     <div class="lg:col-span-2">
-                        <div class="prose prose-navy max-w-none text-navy-500 leading-relaxed mb-8" v-html="getCruiseDesc(cruise)"></div>
+                        <div class="prose prose-navy max-w-none text-navy-500 leading-relaxed mb-8 whitespace-pre-line">{{ getCruiseDesc(cruise) }}</div>
 
                         <!-- Highlights -->
                         <div v-if="cruise.highlights?.length" class="mb-8">

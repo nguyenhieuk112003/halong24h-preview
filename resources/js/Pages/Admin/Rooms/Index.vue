@@ -123,8 +123,8 @@ function formatPrice(price) {
                         <tr v-for="room in rooms.data" :key="room.id" class="hover:bg-navy-50/50 transition-colors">
                             <td class="px-6 py-4">
                                 <img
-                                    v-if="room.thumbnail"
-                                    :src="room.thumbnail"
+                                    v-if="room.images && room.images.length"
+                                    :src="'/storage/' + (room.images.find(i => i.is_thumb) || room.images[0]).image"
                                     :alt="room.name_vi"
                                     class="w-16 h-12 rounded-lg object-cover"
                                 />
@@ -140,8 +140,8 @@ function formatPrice(price) {
                             <td class="px-6 py-4 text-navy-500">{{ room.property_type?.name_vi || '—' }}</td>
                             <td class="px-6 py-4 font-semibold text-navy-700">{{ formatPrice(room.price) }}</td>
                             <td class="px-6 py-4 text-center">
-                                <button @click="toggleStatus(room)" class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors" :class="room.is_active ? 'bg-green-500' : 'bg-navy-200'">
-                                    <span class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform" :class="room.is_active ? 'translate-x-6' : 'translate-x-1'"></span>
+                                <button @click="toggleStatus(room)" class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors" :class="room.status ? 'bg-green-500' : 'bg-navy-200'">
+                                    <span class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform" :class="room.status ? 'translate-x-6' : 'translate-x-1'"></span>
                                 </button>
                             </td>
                             <td class="px-6 py-4 text-center">

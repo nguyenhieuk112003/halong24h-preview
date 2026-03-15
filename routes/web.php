@@ -20,16 +20,16 @@ Route::get('/cruises/{cruise:slug}', [CruiseController::class, 'show'])->name('c
 
 // Booking
 Route::get('/booking/confirm/{room}', [BookingController::class, 'confirm'])->name('booking.confirm');
-Route::post('/booking/check-availability', [BookingController::class, 'checkAvailability'])->name('booking.check');
-Route::post('/booking/store', [BookingController::class, 'store'])->name('booking.store');
+Route::post('/booking/check-availability', [BookingController::class, 'checkAvailability'])->name('booking.check')->middleware('throttle:booking');
+Route::post('/booking/store', [BookingController::class, 'store'])->name('booking.store')->middleware('throttle:booking');
 Route::get('/booking/success', [BookingController::class, 'success'])->name('booking.success');
 
 // Auth routes
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-    Route::post('/login', [AuthController::class, 'login']);
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
-    Route::post('/register', [AuthController::class, 'register']);
+    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:login');
 });
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth');
 

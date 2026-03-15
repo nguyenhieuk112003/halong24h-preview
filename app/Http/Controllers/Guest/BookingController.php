@@ -8,6 +8,7 @@ use App\Models\Room;
 use App\Models\Booking;
 use App\Models\BookingDetail;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 
@@ -24,40 +25,20 @@ class BookingController extends Controller
 
     public function checkAvailability(Request $request)
     {
-        $request->validate([
+        $validated = $request->validate([
             'room_id' => 'required|exists:rooms,id',
             'check_in' => 'required|date|after_or_equal:today',
             'check_out' => 'required|date|after:check_in',
         ]);
 
-        $room = Room::findOrFail($request->room_id);
-        $checkIn = $request->check_in;
-        $checkOut = $request->check_out;
+        $room = Room::findOrFail($validated['room_id']);
 
-        // Check booking conflicts
-        $conflicts = Booking::where('room_id', $room->id)
-            ->whereIn('booking_status', ['pending', 'confirmed'])
-            ->where('check_out', '>', $checkIn)
-            ->where('check_in', '<', $checkOut)
-            ->count();
-
-        if ($conflicts > 0) {
+        if ($this->hasConflicts($room->id, $validated['check_in'], $validated['check_out'])) {
             return response()->json(['status' => 'unavailable']);
         }
 
-        // Check calendar blocks
-        $blocked = $room->calendars()
-            ->where('date', '>=', $checkIn)
-            ->where('date', '<', $checkOut)
-            ->whereIn('status', ['booked', 'pending'])
-            ->count();
-
-        if ($blocked > 0) {
-            return response()->json(['status' => 'unavailable']);
-        }
-
-        $checkInDate = new \DateTime($checkIn);
-        $checkOutDate = new \DateTime($checkOut);
+        $checkInDate = new \DateTime($validated['check_in']);
+        $checkOutDate = new \DateTime($validated['check_out']);
         $nights = $checkInDate->diff($checkOutDate)->days;
         $totalPay = $room->price * $nights;
 
@@ -71,49 +52,63 @@ class BookingController extends Controller
 
     public function store(Request $request)
     {
-        $request->validate([
+        $validated = $request->validate([
             'room_id' => 'required|exists:rooms,id',
             'check_in' => 'required|date|after_or_equal:today',
             'check_out' => 'required|date|after:check_in',
             'guest_name' => 'required|string|max:100',
             'guest_phone' => 'required|string|max:20',
+            'guest_address' => 'nullable|string|max:500',
         ]);
 
-        $room = Room::findOrFail($request->room_id);
-        $checkIn = new \DateTime($request->check_in);
-        $checkOut = new \DateTime($request->check_out);
-        $nights = $checkIn->diff($checkOut)->days;
-        $totalPay = $room->price * $nights;
-        $bookingCode = strtoupper(Str::random(6));
+        $booking = DB::transaction(function () use ($validated) {
+            $room = Room::lockForUpdate()->findOrFail($validated['room_id']);
 
-        $booking = Booking::create([
-            'booking_code' => $bookingCode,
-            'user_id' => auth()->id(),
-            'room_id' => $room->id,
-            'check_in' => $request->check_in,
-            'check_out' => $request->check_out,
-            'guest_name' => $request->guest_name,
-            'guest_phone' => $request->guest_phone,
-            'guest_address' => $request->guest_address,
-            'booking_status' => 'pending',
-            'order_id' => 'HL' . time(),
-        ]);
+            // Re-check availability inside transaction with lock
+            if ($this->hasConflicts($room->id, $validated['check_in'], $validated['check_out'])) {
+                abort(409, 'Room is no longer available for these dates.');
+            }
 
-        BookingDetail::create([
-            'booking_id' => $booking->id,
-            'room_name' => $room->localized_name,
-            'price_per_night' => $room->price,
-            'nights' => $nights,
-            'total_pay' => $totalPay,
-        ]);
+            $checkIn = new \DateTime($validated['check_in']);
+            $checkOut = new \DateTime($validated['check_out']);
+            $nights = $checkIn->diff($checkOut)->days;
+            $totalPay = $room->price * $nights;
+
+            $booking = Booking::create([
+                'booking_code' => strtoupper(Str::random(12)),
+                'user_id' => auth()->id(),
+                'room_id' => $room->id,
+                'check_in' => $validated['check_in'],
+                'check_out' => $validated['check_out'],
+                'guest_name' => $validated['guest_name'],
+                'guest_phone' => $validated['guest_phone'],
+                'guest_address' => $validated['guest_address'] ?? null,
+                'booking_status' => 'pending',
+                'order_id' => 'HL' . Str::upper(Str::random(8)),
+            ]);
+
+            BookingDetail::create([
+                'booking_id' => $booking->id,
+                'room_name' => $room->localized_name,
+                'price_per_night' => $room->price,
+                'nights' => $nights,
+                'total_pay' => $totalPay,
+            ]);
+
+            return $booking;
+        });
 
         BookingCreated::dispatch($booking);
 
-        return redirect()->route('booking.success', ['code' => $bookingCode]);
+        return redirect()->route('booking.success', ['code' => $booking->booking_code]);
     }
 
     public function success(Request $request)
     {
+        $request->validate([
+            'code' => 'required|string|size:12',
+        ]);
+
         $booking = Booking::with(['room.images', 'room.building', 'detail'])
             ->where('booking_code', $request->code)
             ->firstOrFail();
@@ -121,5 +116,30 @@ class BookingController extends Controller
         return Inertia::render('Booking/Success', [
             'booking' => $booking,
         ]);
+    }
+
+    // ── Private Helpers ──
+
+    private function hasConflicts(int $roomId, string $checkIn, string $checkOut): bool
+    {
+        // Check booking conflicts
+        $bookingConflicts = Booking::where('room_id', $roomId)
+            ->whereIn('booking_status', ['pending', 'confirmed'])
+            ->where('check_out', '>', $checkIn)
+            ->where('check_in', '<', $checkOut)
+            ->exists();
+
+        if ($bookingConflicts) {
+            return true;
+        }
+
+        // Check calendar blocks
+        $calendarBlocks = Room::find($roomId)?->calendars()
+            ->where('date', '>=', $checkIn)
+            ->where('date', '<', $checkOut)
+            ->whereIn('status', ['booked', 'pending'])
+            ->exists();
+
+        return (bool) $calendarBlocks;
     }
 }

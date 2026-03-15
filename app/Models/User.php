@@ -13,7 +13,14 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
-    protected $guarded = [];
+    protected $fillable = [
+        'name',
+        'email',
+        'phone',
+        'password',
+        'dob',
+        'status',
+    ];
 
     protected $hidden = [
         'password',

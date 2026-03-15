@@ -4,9 +4,11 @@ import { Head, Link, useForm } from '@inertiajs/vue3';
 import GuestLayout from '@/Layouts/GuestLayout.vue';
 import { useLocale } from '@/composables/useLocale';
 import { usePrice } from '@/composables/usePrice';
+import { useImage } from '@/composables/useImage';
 
 const { t, isVi } = useLocale();
 const { formatPrice } = usePrice();
+const { getRoomThumb } = useImage();
 
 const props = defineProps({
     room: Object,
@@ -24,10 +26,7 @@ function getBuildingName(r) {
 }
 
 function getThumb(r) {
-    const thumb = r.images?.find(img => img.is_thumb);
-    if (thumb) return `/storage/rooms/${thumb.image}`;
-    if (r.images?.length) return `/storage/rooms/${r.images[0].image}`;
-    return 'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=800&q=80';
+    return getRoomThumb(r);
 }
 
 // Booking form

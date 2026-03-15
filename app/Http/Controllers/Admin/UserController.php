@@ -43,6 +43,11 @@ class UserController extends Controller
 
     public function toggleStatus(User $user)
     {
+        // Prevent toggling admin users or self
+        if ($user->is_admin || $user->id === auth()->id()) {
+            abort(403);
+        }
+
         $user->update(['status' => !$user->status]);
 
         return back()->with('success', 'Đã cập nhật trạng thái người dùng!');

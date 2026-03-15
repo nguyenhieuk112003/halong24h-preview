@@ -4,9 +4,11 @@ import { Head, Link } from '@inertiajs/vue3';
 import GuestLayout from '@/Layouts/GuestLayout.vue';
 import { useLocale } from '@/composables/useLocale';
 import { usePrice } from '@/composables/usePrice';
+import { useImage } from '@/composables/useImage';
 
 const { t, isVi } = useLocale();
 const { formatPrice } = usePrice();
+const { resolveImage, getRoomThumb, placeholder } = useImage();
 
 const props = defineProps({
     room: Object,
@@ -21,8 +23,8 @@ const lightboxOpen = ref(false);
 
 const images = computed(() => room.value.images || []);
 const mainImage = computed(() => {
-    if (!images.value.length) return 'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=1200&q=80';
-    return `/storage/rooms/${images.value[selectedImageIndex.value].image}`;
+    if (!images.value.length) return placeholder;
+    return resolveImage(images.value[selectedImageIndex.value].image, 'rooms');
 });
 
 function openLightbox(index) {
@@ -69,10 +71,7 @@ function getViewName(r) {
 }
 
 function getThumb(r) {
-    const thumb = r.images?.find(img => img.is_thumb);
-    if (thumb) return `/storage/rooms/${thumb.image}`;
-    if (r.images?.length) return `/storage/rooms/${r.images[0].image}`;
-    return 'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=800&q=80';
+    return getRoomThumb(r);
 }
 
 const avgRating = computed(() => {
@@ -133,7 +132,7 @@ const groupedFacilities = computed(() => {
                             @click="openLightbox(index)"
                         >
                             <img
-                                :src="`/storage/rooms/${img.image}`"
+                                :src="resolveImage(img.image, 'rooms')"
                                 :alt="getRoomName(room)"
                                 class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                                 loading="lazy"
@@ -175,7 +174,7 @@ const groupedFacilities = computed(() => {
                     <!-- Image -->
                     <img
                         v-if="images.length"
-                        :src="`/storage/rooms/${images[selectedImageIndex].image}`"
+                        :src="resolveImage(images[selectedImageIndex].image, 'rooms')"
                         :alt="getRoomName(room)"
                         class="max-w-[90vw] max-h-[85vh] object-contain rounded-lg"
                     />
@@ -261,7 +260,7 @@ const groupedFacilities = computed(() => {
                             <span class="w-8 h-0.5 bg-gold-500"></span>
                             {{ t('description') }}
                         </h2>
-                        <div class="prose prose-navy max-w-none text-navy-500 leading-relaxed" v-html="isVi ? room.description_vi : room.description_en"></div>
+                        <div class="prose prose-navy max-w-none text-navy-500 leading-relaxed whitespace-pre-line">{{ isVi ? room.description_vi : room.description_en }}</div>
                     </div>
 
                     <!-- Bedroom Layouts -->

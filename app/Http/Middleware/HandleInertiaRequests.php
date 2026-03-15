@@ -19,7 +19,7 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'auth' => [
-                'user' => $request->user(),
+                'user' => $request->user()?->only(['id', 'name', 'email', 'is_admin']),
             ],
             'locale' => app()->getLocale(),
             'translations' => fn () => $this->getTranslations(),

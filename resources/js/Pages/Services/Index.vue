@@ -79,12 +79,12 @@ function getDesc(s) {
                         <!-- Image -->
                         <div class="relative h-52 overflow-hidden">
                             <img
-                                :src="service.thumbnail || 'https://images.unsplash.com/photo-1528127269322-539801943592?w=600&q=80'"
+                                :src="service.image || 'https://images.unsplash.com/photo-1528127269322-539801943592?w=600&q=80'"
                                 :alt="getName(service)"
                                 class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                             />
-                            <div v-if="service.price" class="absolute top-4 right-4 bg-gold-500 text-white px-3 py-1.5 rounded-lg text-sm font-bold shadow-lg">
-                                {{ formatPrice(service.price) }}
+                            <div v-if="service.price_adult" class="absolute top-4 right-4 bg-gold-500 text-white px-3 py-1.5 rounded-lg text-sm font-bold shadow-lg">
+                                {{ formatPrice(service.price_adult) }}
                             </div>
                         </div>
 

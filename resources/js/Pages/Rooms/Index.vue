@@ -4,9 +4,11 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import GuestLayout from '@/Layouts/GuestLayout.vue';
 import { useLocale } from '@/composables/useLocale';
 import { usePrice } from '@/composables/usePrice';
+import { useImage } from '@/composables/useImage';
 
 const { t, isVi } = useLocale();
 const { formatPrice } = usePrice();
+const { getRoomThumb } = useImage();
 
 const props = defineProps({
     rooms: Object,
@@ -42,10 +44,7 @@ function clearFilters() {
 }
 
 function getThumb(room) {
-    const thumb = room.images?.find(img => img.is_thumb);
-    if (thumb) return `/storage/rooms/${thumb.image}`;
-    if (room.images?.length) return `/storage/rooms/${room.images[0].image}`;
-    return 'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=800&q=80';
+    return getRoomThumb(room);
 }
 
 function getRoomName(room) {

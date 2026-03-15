@@ -96,7 +96,7 @@ class RoomController extends Controller
             'roomTypes' => RoomType::all(),
             'viewTypes' => ViewType::all(),
             'buildings' => Building::all(),
-            'facilities' => Facility::with('category')->get()->groupBy('category_id'),
+            'facilities' => Facility::with('category')->get(),
             'features' => Feature::all(),
             'paidServices' => PaidService::all(),
             'amenityCategories' => AmenityCategory::all(),

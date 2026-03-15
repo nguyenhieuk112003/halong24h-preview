@@ -11,15 +11,13 @@ const navItems = [
     { name: 'Dashboard', icon: 'chart', href: '/admin' },
     { name: 'Phòng', icon: 'home', href: '/admin/rooms' },
     { name: 'Booking mới', icon: 'calendar', href: '/admin/bookings/new' },
-    { name: 'Lịch sử booking', icon: 'list', href: '/admin/bookings/records' },
+    { name: 'Lịch sử booking', icon: 'list', href: '/admin/bookings' },
     { name: 'Hoàn tiền', icon: 'refund', href: '/admin/bookings/refunds' },
     { name: 'Du thuyền', icon: 'ship', href: '/admin/cruises' },
     { name: 'Dịch vụ', icon: 'service', href: '/admin/services' },
     { name: 'Người dùng', icon: 'users', href: '/admin/users' },
     { name: 'Đánh giá', icon: 'star', href: '/admin/reviews' },
-    { name: 'Carousel', icon: 'image', href: '/admin/carousel' },
-    { name: 'Lịch phòng', icon: 'grid', href: '/admin/calendar' },
-    { name: 'Tiện nghi', icon: 'check', href: '/admin/facilities' },
+    { name: 'Carousel', icon: 'image', href: '/admin/carousels' },
     { name: 'Cài đặt', icon: 'settings', href: '/admin/settings' },
 ];
 
