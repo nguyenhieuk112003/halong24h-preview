@@ -1,0 +1,123 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\StoreRoomRequest;
+use App\Http\Requests\Admin\UpdateRoomRequest;
+use App\Models\Room;
+use App\Models\PropertyType;
+use App\Models\RoomType;
+use App\Models\ViewType;
+use App\Models\Building;
+use App\Models\Facility;
+use App\Models\Feature;
+use App\Models\PaidService;
+use App\Models\AmenityCategory;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+
+class RoomController extends Controller
+{
+    public function index(Request $request)
+    {
+        $rooms = Room::with(['propertyType', 'building', 'images'])
+            ->withCount('bookings')
+            ->when($request->search, fn($q, $s) => $q->where('name_vi', 'like', "%{$s}%")->orWhere('name_en', 'like', "%{$s}%"))
+            ->when($request->property_type, fn($q, $v) => $q->where('property_type_id', $v))
+            ->when($request->status !== null && $request->status !== '', fn($q) => $q->where('status', $request->status))
+            ->latest()
+            ->paginate(15)
+            ->withQueryString();
+
+        return Inertia::render('Admin/Rooms/Index', [
+            'rooms' => $rooms,
+            'filters' => $request->only(['search', 'property_type', 'status']),
+            'propertyTypes' => PropertyType::all(),
+        ]);
+    }
+
+    public function create()
+    {
+        return Inertia::render('Admin/Rooms/Form', [
+            'room' => null,
+            ...$this->lookupData(),
+        ]);
+    }
+
+    public function store(StoreRoomRequest $request)
+    {
+        $room = Room::create($request->validated());
+
+        $this->syncRelationships($room, $request);
+
+        return redirect()->route('admin.rooms.index')->with('success', 'Tạo phòng thành công!');
+    }
+
+    public function edit(Room $room)
+    {
+        $room->load(['images', 'facilities', 'features', 'paidServices', 'bedroomLayouts']);
+
+        return Inertia::render('Admin/Rooms/Form', [
+            'room' => $room,
+            ...$this->lookupData(),
+        ]);
+    }
+
+    public function update(UpdateRoomRequest $request, Room $room)
+    {
+        $room->update($request->validated());
+
+        $this->syncRelationships($room, $request);
+
+        return redirect()->route('admin.rooms.edit', $room)->with('success', 'Cập nhật thành công!');
+    }
+
+    public function destroy(Room $room)
+    {
+        $room->delete();
+
+        return redirect()->route('admin.rooms.index')->with('success', 'Đã xoá phòng!');
+    }
+
+    public function toggleStatus(Room $room)
+    {
+        $room->update(['status' => !$room->status]);
+
+        return back()->with('success', 'Đã cập nhật trạng thái!');
+    }
+
+    // ── Private Helpers ──
+
+    private function lookupData(): array
+    {
+        return [
+            'propertyTypes' => PropertyType::all(),
+            'roomTypes' => RoomType::all(),
+            'viewTypes' => ViewType::all(),
+            'buildings' => Building::all(),
+            'facilities' => Facility::with('category')->get()->groupBy('category_id'),
+            'features' => Feature::all(),
+            'paidServices' => PaidService::all(),
+            'amenityCategories' => AmenityCategory::all(),
+        ];
+    }
+
+    private function syncRelationships(Room $room, $request): void
+    {
+        if ($request->has('facilities')) {
+            $room->facilities()->sync($request->facilities);
+        }
+
+        if ($request->has('features')) {
+            $room->features()->sync($request->features);
+        }
+
+        if ($request->has('paid_services')) {
+            $pivotData = collect($request->paid_services)
+                ->mapWithKeys(fn($s) => [$s['id'] => ['price_override_min' => $s['price'] ?? 0]])
+                ->toArray();
+            $room->paidServices()->sync($pivotData);
+        }
+    }
+}

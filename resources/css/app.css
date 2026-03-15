@@ -1,0 +1,199 @@
+@import 'tailwindcss';
+@plugin '@tailwindcss/forms';
+@plugin '@tailwindcss/typography';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+@source '../**/*.vue';
+
+/* ========================================
+   HALONG24H LUXURY THEME
+   Navy #1B365D + Gold #C9A96E
+   ======================================== */
+
+@theme {
+    /* Typography */
+    --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
+    --font-body: 'Be Vietnam Pro', 'Inter', ui-sans-serif, system-ui, sans-serif;
+    --font-sans: 'Be Vietnam Pro', 'Inter', ui-sans-serif, system-ui, sans-serif;
+
+    /* Navy palette */
+    --color-navy-50: #f0f3f8;
+    --color-navy-100: #d9e0ed;
+    --color-navy-200: #b3c1db;
+    --color-navy-300: #8da2c9;
+    --color-navy-400: #5473a8;
+    --color-navy-500: #1B365D;
+    --color-navy-600: #162c4e;
+    --color-navy-700: #11213b;
+    --color-navy-800: #0c1628;
+    --color-navy-900: #070b14;
+
+    /* Gold palette */
+    --color-gold-50: #fdf9f0;
+    --color-gold-100: #f9efd6;
+    --color-gold-200: #f0dba5;
+    --color-gold-300: #e5c475;
+    --color-gold-400: #d4ae59;
+    --color-gold-500: #C9A96E;
+    --color-gold-600: #b08f4f;
+    --color-gold-700: #8a6f3d;
+    --color-gold-800: #64502c;
+    --color-gold-900: #3e311b;
+
+    /* Cream / Warm White */
+    --color-cream-50: #FFFDF8;
+    --color-cream-100: #FFF8ED;
+    --color-cream-200: #FFF0D6;
+    --color-cream-300: #FFE8BF;
+
+    /* Sea Blue (accent) */
+    --color-sea-50: #f0f7ff;
+    --color-sea-100: #dceeff;
+    --color-sea-200: #b8dcff;
+    --color-sea-300: #7abfff;
+    --color-sea-400: #3a9eff;
+    --color-sea-500: #0077CC;
+    --color-sea-600: #005fa3;
+    --color-sea-700: #004a80;
+
+    /* Animations */
+    --animate-fade-in: fade-in 0.6s ease-out forwards;
+    --animate-slide-up: slide-up 0.5s ease-out forwards;
+    --animate-slide-down: slide-down 0.4s ease-out forwards;
+    --animate-scale-in: scale-in 0.3s ease-out forwards;
+}
+
+/* Keyframes */
+@keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes slide-up {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slide-down {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes scale-in {
+    from { opacity: 0; transform: scale(0.95); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+/* ========================================
+   GLOBAL STYLES
+   ======================================== */
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    color: var(--color-navy-800);
+    background-color: var(--color-cream-50);
+}
+
+/* Selection */
+::selection {
+    background-color: var(--color-gold-200);
+    color: var(--color-navy-800);
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+    width: 8px;
+}
+::-webkit-scrollbar-track {
+    background: var(--color-cream-100);
+}
+::-webkit-scrollbar-thumb {
+    background: var(--color-gold-400);
+    border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: var(--color-gold-500);
+}
+
+/* ========================================
+   LUXURY COMPONENT UTILITIES
+   ======================================== */
+
+/* Gold gradient text */
+.text-gold-gradient {
+    background: linear-gradient(135deg, var(--color-gold-400), var(--color-gold-600));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+/* Navy gradient background */
+.bg-navy-gradient {
+    background: linear-gradient(135deg, var(--color-navy-600), var(--color-navy-500), var(--color-navy-700));
+}
+
+/* Gold border bottom */
+.border-gold-accent {
+    border-bottom: 2px solid var(--color-gold-500);
+}
+
+/* Luxury card shadow */
+.shadow-luxury {
+    box-shadow: 0 4px 20px rgba(27, 54, 93, 0.08), 0 1px 3px rgba(27, 54, 93, 0.04);
+}
+
+.shadow-luxury-hover {
+    box-shadow: 0 8px 30px rgba(27, 54, 93, 0.12), 0 2px 6px rgba(27, 54, 93, 0.06);
+}
+
+/* Luxury button */
+.btn-gold {
+    background: linear-gradient(135deg, var(--color-gold-400), var(--color-gold-500));
+    color: white;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 0.75rem 2rem;
+    border-radius: 0.25rem;
+    transition: all 0.3s ease;
+}
+.btn-gold:hover {
+    background: linear-gradient(135deg, var(--color-gold-500), var(--color-gold-600));
+    box-shadow: 0 4px 15px rgba(201, 169, 110, 0.4);
+    transform: translateY(-1px);
+}
+
+.btn-navy {
+    background: var(--color-navy-500);
+    color: white;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    padding: 0.75rem 2rem;
+    border-radius: 0.25rem;
+    transition: all 0.3s ease;
+}
+.btn-navy:hover {
+    background: var(--color-navy-600);
+    box-shadow: 0 4px 15px rgba(27, 54, 93, 0.3);
+    transform: translateY(-1px);
+}
+
+/* Divider with diamond */
+.divider-diamond {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+.divider-diamond::before,
+.divider-diamond::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(to right, transparent, var(--color-gold-300), transparent);
+}
