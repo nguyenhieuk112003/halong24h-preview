@@ -36,6 +36,8 @@ class UpdateCruiseRequest extends FormRequest
 
             // Pricing
             'price_from' => 'nullable|string|max:50',
+            'price_2d1n' => 'nullable|string|max:50',
+            'price_3d2n' => 'nullable|string|max:50',
 
             // Rating
             'rating' => 'nullable|numeric|min:0|max:5',

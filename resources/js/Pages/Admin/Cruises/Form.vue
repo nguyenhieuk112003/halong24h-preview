@@ -25,6 +25,8 @@ const form = useForm({
     long_desc_vi: props.cruise?.long_desc_vi || '',
     long_desc_en: props.cruise?.long_desc_en || '',
     price_from: props.cruise?.price_from || '',
+    price_2d1n: props.cruise?.price_2d1n || '',
+    price_3d2n: props.cruise?.price_3d2n || '',
     cabin_count: props.cruise?.cabin_count || null,
     year_launched: props.cruise?.year_launched || null,
     route_vi: props.cruise?.route_vi || '',
@@ -151,6 +153,34 @@ function submit() {
                     <div>
                         <label class="block text-sm font-medium text-navy-600 mb-1">Ảnh đại diện (URL)</label>
                         <input v-model="form.image" type="text" placeholder="https://..." class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-navy-600 mb-1">Giá từ (VNĐ)</label>
+                        <input v-model="form.price_from" type="text" placeholder="3.800.000" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-navy-600 mb-1">Giá 2N1Đ (VNĐ)</label>
+                        <input v-model="form.price_2d1n" type="text" placeholder="3.375.000" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-navy-600 mb-1">Giá 3N2Đ (VNĐ)</label>
+                        <input v-model="form.price_3d2n" type="text" placeholder="5.800.000" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-navy-600 mb-1">Số cabin</label>
+                        <input v-model="form.cabin_count" type="number" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-navy-600 mb-1">Năm hạ thủy</label>
+                        <input v-model="form.year_launched" type="number" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-navy-600 mb-1">Tuyến (VI)</label>
+                        <input v-model="form.route_vi" type="text" placeholder="Vịnh Hạ Long" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-navy-600 mb-1">Tuyến (EN)</label>
+                        <input v-model="form.route_en" type="text" placeholder="Ha Long Bay" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
                     </div>
                     <div class="md:col-span-2">
                         <label class="block text-sm font-medium text-navy-600 mb-1">Mô tả (Tiếng Việt)</label>

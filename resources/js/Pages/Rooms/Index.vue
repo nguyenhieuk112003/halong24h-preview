@@ -144,12 +144,12 @@ const filteredRoomTypes = computed(() => {
                             <label class="block text-xs font-semibold text-navy-500 uppercase tracking-wider mb-3">
                                 {{ t('room_type') || 'Loại phòng' }}
                             </label>
-                            <div class="flex flex-wrap gap-2">
+                            <div class="flex flex-wrap gap-2 max-h-28 overflow-y-auto pr-1 scrollbar-thin">
                                 <button
                                     v-for="rt in filteredRoomTypes"
                                     :key="rt.id"
                                     @click="form.room_type = form.room_type == rt.id ? '' : rt.id"
-                                    class="px-3 py-1.5 rounded-full text-xs font-medium transition-all"
+                                    class="px-3 py-1.5 rounded-full text-xs font-medium transition-all whitespace-nowrap"
                                     :class="form.room_type == rt.id ? 'bg-gold-500 text-white' : 'bg-gold-50 text-gold-700 hover:bg-gold-100'"
                                 >
                                     {{ isVi ? rt.name_vi : rt.name_en }}

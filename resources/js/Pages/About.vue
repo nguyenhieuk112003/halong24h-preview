@@ -196,7 +196,7 @@ const { t } = useLocale();
                         </div>
                     </div>
 
-                    <!-- Dao Quan Trung - CTO -->
+                    <!-- Dao Quang Trung - CTO -->
                     <div class="bg-white/5 backdrop-blur-sm border border-white/10 rounded-2xl p-8 hover:bg-white/10 transition-all duration-300 group">
                         <div class="w-28 h-28 mx-auto mb-5 rounded-full bg-gradient-to-br from-gold-400 to-gold-600 p-1">
                             <div class="w-full h-full rounded-full bg-navy-400 flex items-center justify-center overflow-hidden">

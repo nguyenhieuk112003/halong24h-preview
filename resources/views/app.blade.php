@@ -5,6 +5,17 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
+        <title>HaLong24h - Villa & Homestay cao cấp tại Hạ Long</title>
+        <meta name="description" content="Đặt phòng villa, homestay và du thuyền Vịnh Hạ Long. Dịch vụ du lịch 5 sao tại Vịnh Hạ Long.">
+
+        <!-- Open Graph -->
+        <meta property="og:type" content="website">
+        <meta property="og:url" content="{{ url('/') }}">
+        <meta property="og:title" content="HaLong24h - Villa & Homestay cao cấp tại Hạ Long">
+        <meta property="og:description" content="Đặt phòng villa, homestay và du thuyền Vịnh Hạ Long. Dịch vụ du lịch 5 sao tại Vịnh Hạ Long, Quảng Ninh.">
+        <meta property="og:image" content="{{ asset('storage/cruises/heritage.jpg') }}">
+        <meta property="og:site_name" content="HaLong24h">
+
         <!-- Google Analytics -->
         <script async src="https://www.googletagmanager.com/gtag/js?id=G-DKCQCNBRHV"></script>
         <script>

@@ -6,7 +6,8 @@ export function usePrice() {
     function formatPrice(amount) {
         if (!amount && amount !== 0) return '';
 
-        const num = Number(amount);
+        // Handle VND string format like "3.375.000"
+        const num = typeof amount === 'string' ? Number(amount.replace(/\./g, '')) : Number(amount);
         if (isVi.value) {
             return new Intl.NumberFormat('vi-VN').format(num) + 'đ';
         }

@@ -17,6 +17,10 @@ class Cruise extends Model
             'highlights_en' => 'array',
             'amenities_vi' => 'array',
             'amenities_en' => 'array',
+            'includes_vi' => 'array',
+            'includes_en' => 'array',
+            'excludes_vi' => 'array',
+            'excludes_en' => 'array',
             'is_active' => 'boolean',
         ];
     }

@@ -72,33 +72,61 @@ function formatPrice(price) {
 
         <!-- Filters -->
         <div class="bg-white rounded-xl shadow-sm p-4 mb-6">
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div>
+            <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+                <!-- Search -->
+                <div class="relative flex-1 max-w-xs">
+                    <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-navy-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                     <input
                         v-model="search"
                         type="text"
                         placeholder="Tìm tên phòng..."
-                        class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500"
+                        class="w-full pl-9 pr-4 py-2 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500"
                     />
                 </div>
-                <div>
-                    <select
-                        v-model="propertyType"
-                        class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500"
-                    >
-                        <option value="">Tất cả loại hình</option>
-                        <option v-for="pt in propertyTypes" :key="pt.id" :value="pt.id">{{ pt.name_vi }}</option>
-                    </select>
+
+                <div class="h-6 w-px bg-navy-200 hidden sm:block"></div>
+
+                <!-- Property Type chips -->
+                <div class="flex items-center gap-1.5">
+                    <button
+                        @click="propertyType = ''"
+                        class="px-3 py-1.5 rounded-full text-xs font-medium transition-all"
+                        :class="propertyType === '' ? 'bg-gold-500 text-white shadow-sm' : 'bg-navy-50 text-navy-500 hover:bg-navy-100'"
+                    >Tất cả</button>
+                    <button
+                        v-for="pt in propertyTypes"
+                        :key="pt.id"
+                        @click="propertyType = propertyType === String(pt.id) ? '' : String(pt.id)"
+                        class="px-3 py-1.5 rounded-full text-xs font-medium transition-all"
+                        :class="propertyType === String(pt.id) ? 'bg-gold-500 text-white shadow-sm' : 'bg-navy-50 text-navy-500 hover:bg-navy-100'"
+                    >{{ pt.name_vi }}</button>
                 </div>
-                <div>
-                    <select
-                        v-model="status"
-                        class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500"
+
+                <div class="h-6 w-px bg-navy-200 hidden sm:block"></div>
+
+                <!-- Status chips -->
+                <div class="flex items-center gap-1.5">
+                    <button
+                        @click="status = ''"
+                        class="px-3 py-1.5 rounded-full text-xs font-medium transition-all"
+                        :class="status === '' ? 'bg-navy-700 text-white shadow-sm' : 'bg-navy-50 text-navy-500 hover:bg-navy-100'"
+                    >Tất cả</button>
+                    <button
+                        @click="status = status === '1' ? '' : '1'"
+                        class="px-3 py-1.5 rounded-full text-xs font-medium transition-all inline-flex items-center gap-1"
+                        :class="status === '1' ? 'bg-green-500 text-white shadow-sm' : 'bg-navy-50 text-navy-500 hover:bg-navy-100'"
                     >
-                        <option value="">Tất cả trạng thái</option>
-                        <option value="1">Hoạt động</option>
-                        <option value="0">Ẩn</option>
-                    </select>
+                        <span class="w-1.5 h-1.5 rounded-full" :class="status === '1' ? 'bg-green-200' : 'bg-green-400'"></span>
+                        Hoạt động
+                    </button>
+                    <button
+                        @click="status = status === '0' ? '' : '0'"
+                        class="px-3 py-1.5 rounded-full text-xs font-medium transition-all inline-flex items-center gap-1"
+                        :class="status === '0' ? 'bg-navy-400 text-white shadow-sm' : 'bg-navy-50 text-navy-500 hover:bg-navy-100'"
+                    >
+                        <span class="w-1.5 h-1.5 rounded-full" :class="status === '0' ? 'bg-navy-200' : 'bg-navy-300'"></span>
+                        Ẩn
+                    </button>
                 </div>
             </div>
         </div>
@@ -124,7 +152,7 @@ function formatPrice(price) {
                             <td class="px-6 py-4">
                                 <img
                                     v-if="room.images && room.images.length"
-                                    :src="'/storage/' + (room.images.find(i => i.is_thumb) || room.images[0]).image"
+                                    :src="(room.images.find(i => i.is_thumb) || room.images[0]).image"
                                     :alt="room.name_vi"
                                     class="w-16 h-12 rounded-lg object-cover"
                                 />

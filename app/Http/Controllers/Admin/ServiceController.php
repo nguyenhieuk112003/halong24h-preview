@@ -18,7 +18,7 @@ class ServiceController extends Controller
             ->when($request->category, fn($q, $v) => $q->where('category_vi', $v))
             ->when($request->status !== null && $request->status !== '', fn($q) => $q->where('is_active', $request->status))
             ->orderBy('sort_order')
-            ->paginate(15)
+            ->paginate(10)
             ->withQueryString();
 
         return Inertia::render('Admin/Services/Index', [
