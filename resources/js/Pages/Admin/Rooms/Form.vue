@@ -240,25 +240,37 @@ function submit() {
         </div>
 
         <form @submit.prevent="submit">
+            <!-- Validation Errors -->
+            <div v-if="Object.keys(form.errors).length > 0" class="mb-6 bg-red-50 border border-red-200 rounded-xl p-4">
+                <div class="flex items-center gap-2 text-red-700 font-medium text-sm mb-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    Vui lòng kiểm tra lại các trường bắt buộc
+                </div>
+                <ul class="list-disc list-inside text-xs text-red-600 space-y-1">
+                    <li v-for="(error, key) in form.errors" :key="key">{{ error }}</li>
+                </ul>
+            </div>
+
             <!-- Tab: Basic Info -->
             <div v-show="activeTab === 'basic'" class="bg-white rounded-xl shadow-sm p-6">
                 <h3 class="text-lg font-display font-bold text-navy-700 mb-6">Thông tin cơ bản</h3>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
-                        <label class="block text-sm font-medium text-navy-600 mb-1">Loại hình</label>
-                        <select v-model="form.property_type_id" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500">
+                        <label class="block text-sm font-medium text-navy-600 mb-1">Loại hình <span class="text-red-500">*</span></label>
+                        <select v-model="form.property_type_id" required class="w-full px-4 py-2.5 rounded-lg border text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" :class="form.errors.property_type_id ? 'border-red-400' : 'border-navy-200'">
                             <option value="">Chọn loại hình</option>
                             <option v-for="pt in propertyTypes" :key="pt.id" :value="pt.id">{{ pt.name?.vi || pt.name }}</option>
                         </select>
                         <p v-if="form.errors.property_type_id" class="mt-1 text-xs text-red-500">{{ form.errors.property_type_id }}</p>
                     </div>
                     <div>
-                        <label class="block text-sm font-medium text-navy-600 mb-1">Loại phòng</label>
-                        <select v-model="form.room_type_id" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500">
+                        <label class="block text-sm font-medium text-navy-600 mb-1">Loại phòng <span class="text-red-500">*</span></label>
+                        <select v-model="form.room_type_id" required class="w-full px-4 py-2.5 rounded-lg border text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" :class="form.errors.room_type_id ? 'border-red-400' : 'border-navy-200'">
                             <option value="">Chọn loại phòng</option>
                             <option v-for="rt in roomTypes" :key="rt.id" :value="rt.id">{{ rt.name?.vi || rt.name }}</option>
                         </select>
+                        <p v-if="form.errors.room_type_id" class="mt-1 text-xs text-red-500">{{ form.errors.room_type_id }}</p>
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-navy-600 mb-1">Hướng view</label>
@@ -276,7 +288,7 @@ function submit() {
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-navy-600 mb-1">Tầng</label>
-                        <input v-model="form.floor" type="number" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
+                        <input v-model="form.floor" type="text" placeholder="VD: 18 hoặc 18-22" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-navy-600 mb-1">Diện tích (m&sup2;)</label>
@@ -316,7 +328,7 @@ function submit() {
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     <div>
                         <label class="block text-sm font-medium text-navy-600 mb-1">Giá thường (VNĐ) <span class="text-red-500">*</span></label>
-                        <input v-model="form.price" type="number" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
+                        <input v-model="form.price" type="number" required class="w-full px-4 py-2.5 rounded-lg border text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" :class="form.errors.price ? 'border-red-400' : 'border-navy-200'" />
                         <p v-if="form.errors.price" class="mt-1 text-xs text-red-500">{{ form.errors.price }}</p>
                     </div>
                     <div>
@@ -385,7 +397,7 @@ function submit() {
                     <div v-show="activeLang === locale.key" class="space-y-6">
                         <div>
                             <label class="block text-sm font-medium text-navy-600 mb-1">Tên phòng ({{ locale.label }}) <span v-if="locale.key === 'vi'" class="text-red-500">*</span></label>
-                            <input v-model="form.name[locale.key]" type="text" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
+                            <input v-model="form.name[locale.key]" type="text" :required="locale.key === 'vi'" class="w-full px-4 py-2.5 rounded-lg border text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" :class="form.errors[`name.${locale.key}`] ? 'border-red-400' : 'border-navy-200'" />
                             <p v-if="form.errors[`name.${locale.key}`]" class="mt-1 text-xs text-red-500">{{ form.errors[`name.${locale.key}`] }}</p>
                         </div>
                         <div>

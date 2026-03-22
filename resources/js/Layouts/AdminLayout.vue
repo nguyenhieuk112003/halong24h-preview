@@ -6,6 +6,16 @@ const page = usePage();
 const sidebarOpen = ref(true);
 
 const user = computed(() => page.props.auth.user);
+const flash = computed(() => page.props.flash || {});
+const showFlash = ref(false);
+
+import { watch } from 'vue';
+watch(() => page.props.flash, (val) => {
+    if (val?.success || val?.error) {
+        showFlash.value = true;
+        setTimeout(() => showFlash.value = false, 4000);
+    }
+}, { immediate: true });
 
 const navItems = [
     { name: 'Dashboard', icon: 'chart', href: '/admin' },
@@ -106,6 +116,20 @@ function logout() {
                     </button>
                 </div>
             </header>
+
+            <!-- Flash Messages -->
+            <div v-if="showFlash && (flash.success || flash.error)" class="fixed top-4 right-4 z-50 max-w-sm animate-slide-in">
+                <div v-if="flash.success" class="flex items-center gap-3 px-5 py-3 bg-green-50 border border-green-200 text-green-700 rounded-xl shadow-lg">
+                    <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <span class="text-sm font-medium">{{ flash.success }}</span>
+                    <button @click="showFlash = false" class="ml-auto text-green-400 hover:text-green-600"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
+                </div>
+                <div v-if="flash.error" class="flex items-center gap-3 px-5 py-3 bg-red-50 border border-red-200 text-red-700 rounded-xl shadow-lg">
+                    <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <span class="text-sm font-medium">{{ flash.error }}</span>
+                    <button @click="showFlash = false" class="ml-auto text-red-400 hover:text-red-600"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
+                </div>
+            </div>
 
             <!-- Content -->
             <main class="p-6">

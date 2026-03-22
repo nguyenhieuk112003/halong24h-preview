@@ -14,7 +14,7 @@ class CruiseController extends Controller
     public function index(Request $request)
     {
         $cruises = Cruise::withCount('cabins')
-            ->when($request->search, fn($q, $s) => $q->where('name', 'like', "%{$s}%"))
+            ->when($request->search, fn($q, $s) => $q->where('name->vi', 'like', "%{$s}%")->orWhere('name->en', 'like', "%{$s}%"))
             ->when($request->status !== null && $request->status !== '', fn($q) => $q->where('is_active', $request->status))
             ->orderBy('sort_order')
             ->paginate(5)

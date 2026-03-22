@@ -14,7 +14,7 @@ class ServiceController extends Controller
     public function index(Request $request)
     {
         $services = TouristService::query()
-            ->when($request->search, fn($q, $s) => $q->where('name', 'like', "%{$s}%"))
+            ->when($request->search, fn($q, $s) => $q->where('name->vi', 'like', "%{$s}%")->orWhere('name->en', 'like', "%{$s}%"))
             ->when($request->category, fn($q, $v) => $q->where('category', 'like', "%{$v}%"))
             ->when($request->status !== null && $request->status !== '', fn($q) => $q->where('is_active', $request->status))
             ->orderBy('sort_order')

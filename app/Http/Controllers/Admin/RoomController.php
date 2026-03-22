@@ -23,7 +23,7 @@ class RoomController extends Controller
     {
         $rooms = Room::with(['propertyType', 'building', 'images'])
             ->withCount('bookings')
-            ->when($request->search, fn($q, $s) => $q->where('name', 'like', "%{$s}%"))
+            ->when($request->search, fn($q, $s) => $q->where('name->vi', 'like', "%{$s}%")->orWhere('name->en', 'like', "%{$s}%"))
             ->when($request->property_type, fn($q, $v) => $q->where('property_type_id', $v))
             ->when($request->status !== null && $request->status !== '', fn($q) => $q->where('status', $request->status))
             ->latest()
@@ -47,7 +47,7 @@ class RoomController extends Controller
 
     public function store(StoreRoomRequest $request)
     {
-        $room = Room::create($request->validated());
+        $room = Room::create($request->safe()->except(['facilities', 'features', 'paid_services']));
 
         $this->syncRelationships($room, $request);
 
@@ -76,7 +76,7 @@ class RoomController extends Controller
 
     public function update(UpdateRoomRequest $request, Room $room)
     {
-        $room->update($request->validated());
+        $room->update($request->safe()->except(['facilities', 'features', 'paid_services']));
 
         $this->syncRelationships($room, $request);
 

@@ -115,6 +115,49 @@
 
 ---
 
+## CSRF & Session (IIS)
+
+### 19. Loi 419 CSRF token mismatch voi Inertia + axios
+- **Van de:** `bootstrap.js` set `X-CSRF-TOKEN` header tu `<meta>` tag. Laravel kiem tra header nay TRUOC `X-XSRF-TOKEN` (cookie). Khi Inertia navigate (khong full reload), meta tag KHONG cap nhat → token cu → 419
+- **Hau qua:** Moi POST/PUT/DELETE request sau khi navigate bang Inertia deu tra ve 419
+- **Quy tac:** KHONG set `X-CSRF-TOKEN` trong bootstrap.js. De Inertia tu dong xu ly CSRF qua `XSRF-TOKEN` cookie. bootstrap.js chi can:
+  ```js
+  import axios from 'axios';
+  window.axios = axios;
+  window.axios.defaults.headers.common['X-Requested-With'] = 'XMLHttpRequest';
+  window.axios.defaults.withCredentials = true;
+  ```
+
+### 20. Duplicate middleware 'web' gay loi session
+- **Van de:** `bootstrap/app.php` da wrap admin routes trong `middleware('web')`, nhung `routes/admin.php` lai khai bao them `middleware(['web', 'auth', 'admin'])`
+- **Hau qua:** Middleware `web` chay 2 lan, co the gay session conflict
+- **Quy tac:** Neu route file da duoc load voi `middleware('web')` trong bootstrap, KHONG them `'web'` lan nua trong route group. Chi can: `middleware(['auth', 'admin'])`
+
+### 21. IIS + HTTPS + Secure Cookie
+- **Van de:** IIS xu ly SSL termination, PHP khong biet request la HTTPS → cookie `secure` khong gui duoc
+- **Hau qua:** Session cookie khong gui → CSRF fail → 419
+- **Quy tac:** Them `$_SERVER['HTTPS'] = 'on';` vao `public/index.php` VA `$middleware->trustProxies(at: '*');` trong bootstrap/app.php
+
+---
+
+## Form & Validation
+
+### 22. Input type phai khop voi validation rule backend
+- **Van de:** Form dung `type="number"` cho field `floor`, nhung backend validate `string|max:50` (vi tang co the la "18-22")
+- **Hau qua:** Validation fail tham lang, user khong biet tai sao khong tao duoc
+- **Quy tac:** TRUOC KHI code form, doc FormRequest rules truoc. Dam bao input type khop voi validation type:
+  - `string` → `type="text"`
+  - `numeric`/`integer` → `type="number"`
+  - `boolean` → checkbox/toggle
+  - Neu field cho phep range (VD: "18-22"), PHAI dung `type="text"`
+
+### 23. Validation errors phai hien thi cho moi field
+- **Van de:** Form co nhieu tab nhung validation error chi hien thi o tab dang active
+- **Hau qua:** User submit form, validation fail nhung khong thay loi vi loi nam o tab khac
+- **Quy tac:** LUON them error banner o dau form liet ke TAT CA loi. Moi input co `v-if="form.errors.field"` hien thi loi inline. Dung `:class` de highlight border do cho input loi
+
+---
+
 ## Template them gotcha moi
 
 ```markdown

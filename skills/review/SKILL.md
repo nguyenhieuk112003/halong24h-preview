@@ -57,10 +57,10 @@ Review code theo phuong phap 4C de dam bao chat luong truoc khi merge/deploy. Du
 | i18n | Translation keys | Neu co text moi |
 
 **Song ngu Completeness:**
-- [ ] DB columns co ca _vi va _en?
-- [ ] Model co localized accessor?
+- [ ] Dung Spatie Translatable voi JSON column?
+- [ ] Model co `public array $translatable = [...]`?
 - [ ] Vue dung t() cho static text?
-- [ ] Form co input cho ca 2 ngon ngu?
+- [ ] Form gui data dang `{ vi: '...', en: '...' }` cho ca 2 ngon ngu?
 
 ---
 
@@ -164,4 +164,4 @@ Neu chi co 5 phut, check 5 dieu nay:
 2. **Validation?** → Co FormRequest khong? Cover het input?
 3. **Authorization?** → Route co middleware dung?
 4. **Null safety?** → Optional relationship co check null?
-5. **Song ngu?** → Co thieu cot _vi/_en khong?
+5. **Song ngu?** → Dung Spatie Translatable? Model co $translatable?

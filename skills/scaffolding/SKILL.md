@@ -9,21 +9,19 @@ Tao day du cac file can thiet cho 1 module/feature moi trong du an HaLong24h, da
 
 ### Buoc 1: Migration
 - File: `database/migrations/{timestamp}_create_{table_name}_table.php`
-- Song ngu: them cot `_vi` va `_en` cho moi truong text
+- Song ngu: dung JSON column (Spatie Translatable) — VD: `$table->json('name')` thay vi `name_vi` + `name_en`
 - Foreign keys: `constrained()->cascadeOnDelete()` hoac `->nullOnDelete()`
 - Nho them: `$table->softDeletes()` neu model quan trong
 - Boolean dung prefix `is_` hoac `has_`
 - JSON columns cho data linh hoat (gallery, highlights)
 
 ```php
-// Mau migration
+// Mau migration (dung Spatie Translatable)
 Schema::create('example_items', function (Blueprint $table) {
     $table->id();
-    $table->string('name_vi');
-    $table->string('name_en');
+    $table->json('name');           // { "vi": "...", "en": "..." }
     $table->string('slug')->unique();
-    $table->text('description_vi')->nullable();
-    $table->text('description_en')->nullable();
+    $table->json('description')->nullable();
     $table->foreignId('category_id')->constrained()->cascadeOnDelete();
     $table->boolean('is_active')->default(true);
     $table->integer('sort_order')->default(0);
@@ -36,20 +34,22 @@ Schema::create('example_items', function (Blueprint $table) {
 - File: `app/Models/{ModelName}.php`
 - Pattern bat buoc:
   - `protected $guarded = []`
+  - `use HasTranslations` (Spatie Translatable) + khai bao `$translatable`
   - `use SoftDeletes` (neu can)
   - `use HasSlug` + `getSlugOptions()` (neu co slug)
   - Override `getRouteKeyName()` return `'slug'`
-  - Tao localized accessor: `getLocalizedNameAttribute()`
   - Define tat ca relationships
   - Cast JSON columns: `protected $casts = ['gallery' => 'array']`
 
 ```php
-// Mau model
+// Mau model (dung Spatie Translatable)
 class ExampleItem extends Model
 {
-    use HasSlug, SoftDeletes;
+    use HasSlug, HasTranslations, SoftDeletes;
 
     protected $guarded = [];
+
+    public array $translatable = ['name', 'description'];
 
     protected $casts = [
         'is_active' => 'boolean',
@@ -59,18 +59,13 @@ class ExampleItem extends Model
     public function getSlugOptions(): SlugOptions
     {
         return SlugOptions::create()
-            ->generateSlugsFrom('name_vi')
+            ->generateSlugsFrom(fn($model) => $model->getTranslation('name', 'vi'))
             ->saveSlugsTo('slug');
     }
 
     public function getRouteKeyName(): string
     {
         return 'slug';
-    }
-
-    public function getLocalizedNameAttribute(): string
-    {
-        return app()->getLocale() === 'vi' ? $this->name_vi : $this->name_en;
     }
 
     // Relationships
@@ -97,10 +92,12 @@ class StoreExampleItemRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name_vi' => 'required|string|max:255',
-            'name_en' => 'required|string|max:255',
-            'description_vi' => 'nullable|string',
-            'description_en' => 'nullable|string',
+            'name' => 'required|array',
+            'name.vi' => 'required|string|max:255',
+            'name.en' => 'nullable|string|max:255',
+            'description' => 'nullable|array',
+            'description.vi' => 'nullable|string',
+            'description.en' => 'nullable|string',
             'category_id' => 'required|exists:categories,id',
             'is_active' => 'boolean',
         ];
@@ -247,7 +244,7 @@ watch(search, (value) => {
 - [ ] Routes dang ky dung, khong conflict
 - [ ] Vue pages render duoc, form submit duoc
 - [ ] Admin sidebar da them menu item moi (trong AdminLayout.vue)
-- [ ] Song ngu: co ca _vi va _en
+- [ ] Song ngu: dung Spatie Translatable voi JSON column, form gui `{ vi: '...', en: '...' }`
 
 ---
 

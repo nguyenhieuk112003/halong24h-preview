@@ -44,8 +44,9 @@ npm run build
   - Routes (admin.php va/hoac web.php)
   - Vue Page(s)
 - [ ] **Song ngu:**
-  - Cot DB co `_vi` va `_en`
-  - Model co `getLocalized*Attribute()`
+  - Dung Spatie Translatable voi JSON column (khong dung cot _vi/_en rieng)
+  - Model co `public array $translatable = [...]`
+  - Vue form gui data dang `{ vi: '...', en: '...' }`
   - Vue template dung `t()` cho static text
 - [ ] **Error handling:**
   - try-catch cho DB operations phuc tap
@@ -115,4 +116,4 @@ Khi bao user xong, dinh kem ket qua ngan gon:
 | Broken route | Route name sai hoac thieu | Check php artisan route:list |
 | Missing migration | Model co field nhung DB chua co | Tao migration |
 | No soft delete check | Guest query khong filter soft deleted | Dung default scope |
-| Missing locale columns | Chi co 1 ngon ngu | Them cot _vi va _en |
+| Missing translatable | Chi co 1 ngon ngu | Dung Spatie Translatable JSON column |
