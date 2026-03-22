@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\UpdateSettingRequest;
 use App\Models\Setting;
-use Illuminate\Http\Request;
 use Inertia\Inertia;
 
 class SettingController extends Controller
@@ -18,13 +18,9 @@ class SettingController extends Controller
         ]);
     }
 
-    public function update(Request $request)
+    public function update(UpdateSettingRequest $request)
     {
-        $request->validate([
-            'settings' => 'required|array',
-        ]);
-
-        foreach ($request->settings as $key => $value) {
+        foreach ($request->validated()['settings'] as $key => $value) {
             Setting::setValue($key, $value);
         }
 

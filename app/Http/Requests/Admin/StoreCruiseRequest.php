@@ -45,6 +45,7 @@ class StoreCruiseRequest extends FormRequest
 
             // Media
             'image' => 'nullable|string|max:300',
+            'image_file' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
             'gallery' => 'nullable|array',
 
             // Bilingual arrays

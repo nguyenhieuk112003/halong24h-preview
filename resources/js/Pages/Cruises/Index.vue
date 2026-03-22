@@ -1,8 +1,8 @@
 <script setup>
 import { Head, Link } from '@inertiajs/vue3';
 import GuestLayout from '@/Layouts/GuestLayout.vue';
-import { useLocale } from '@/composables/useLocale';
-import { usePrice } from '@/composables/usePrice';
+import { useLocale } from '@/Composables/useLocale';
+import { usePrice } from '@/Composables/usePrice';
 
 const { t, isVi } = useLocale();
 const { formatPrice } = usePrice();

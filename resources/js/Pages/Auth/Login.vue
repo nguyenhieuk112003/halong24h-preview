@@ -1,6 +1,6 @@
 <script setup>
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { useLocale } from '@/composables/useLocale';
+import { useLocale } from '@/Composables/useLocale';
 
 const { t } = useLocale();
 

@@ -1,15 +1,13 @@
 <script setup>
 import { Head, Link, router } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
+import { usePrice } from '@/Composables/usePrice';
+
+const { formatPrice } = usePrice();
 
 const props = defineProps({
     cruises: Object,
 });
-
-function formatPrice(price) {
-    if (!price) return '0đ';
-    return new Intl.NumberFormat('vi-VN').format(price) + 'đ';
-}
 
 function deleteCruise(cruise) {
     if (confirm(`Xoá du thuyền "${cruise.name}"? Hành động này không thể hoàn tác.`)) {

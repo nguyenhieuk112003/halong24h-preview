@@ -1,7 +1,7 @@
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue';
 import { Link, usePage, router } from '@inertiajs/vue3';
-import { useLocale } from '@/composables/useLocale';
+import { useLocale } from '@/Composables/useLocale';
 
 const { t, locale, switchLocale } = useLocale();
 const page = usePage();

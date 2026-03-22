@@ -35,7 +35,10 @@ class CruiseController extends Controller
 
     public function store(StoreCruiseRequest $request)
     {
-        $cruise = Cruise::create($request->validated());
+        $data = $request->validated();
+        $data = $this->handleImageUpload($data, $request);
+
+        $cruise = Cruise::create($data);
 
         $this->syncNestedRelationships($cruise, $request);
 
@@ -53,7 +56,10 @@ class CruiseController extends Controller
 
     public function update(UpdateCruiseRequest $request, Cruise $cruise)
     {
-        $cruise->update($request->validated());
+        $data = $request->validated();
+        $data = $this->handleImageUpload($data, $request);
+
+        $cruise->update($data);
 
         // Delete and recreate nested relationships
         if ($request->has('cabins')) {
@@ -83,6 +89,17 @@ class CruiseController extends Controller
     }
 
     // ── Private Helpers ──
+
+    private function handleImageUpload(array $data, $request): array
+    {
+        if ($request->hasFile('image_file')) {
+            $path = $request->file('image_file')->store('cruises', 'public');
+            $data['image'] = '/storage/' . $path;
+        }
+        unset($data['image_file']);
+
+        return $data;
+    }
 
     private function syncNestedRelationships(Cruise $cruise, $request): void
     {

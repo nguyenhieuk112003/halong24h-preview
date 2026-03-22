@@ -1,7 +1,7 @@
 <script setup>
 import { Head } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
-import { usePrice } from '@/composables/usePrice';
+import { usePrice } from '@/Composables/usePrice';
 
 const { formatPrice } = usePrice();
 

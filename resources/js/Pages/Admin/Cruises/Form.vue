@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed } from 'vue';
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { Head, Link, useForm, router } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 
 const props = defineProps({
@@ -9,6 +9,9 @@ const props = defineProps({
 
 const isEdit = computed(() => !!props.cruise);
 const activeTab = ref('basic');
+const imageMode = ref('url'); // 'url' or 'upload'
+const imagePreview = ref(null);
+const fileInput = ref(null);
 
 const tabs = [
     { key: 'basic', label: 'Thông tin cơ bản' },
@@ -36,6 +39,7 @@ const form = useForm({
     amenities_vi: props.cruise?.amenities_vi || [],
     amenities_en: props.cruise?.amenities_en || [],
     image: props.cruise?.image || '',
+    image_file: null,
     theme_color: props.cruise?.theme_color || '',
     sort_order: props.cruise?.sort_order || 0,
     is_active: props.cruise?.is_active ?? true,
@@ -74,11 +78,36 @@ function removeItinerary(index) {
     form.itineraries.splice(index, 1);
 }
 
+function onFileSelect(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    form.image_file = file;
+    imagePreview.value = URL.createObjectURL(file);
+}
+
+function removeUploadedFile() {
+    form.image_file = null;
+    imagePreview.value = null;
+    if (fileInput.value) fileInput.value.value = '';
+}
+
 function submit() {
+    if (imageMode.value === 'upload' && form.image_file) {
+        form.image = '';
+    }
+    if (imageMode.value === 'url') {
+        form.image_file = null;
+    }
+
     if (isEdit.value) {
-        form.put(`/admin/cruises/${props.cruise.slug}`);
+        form.post(`/admin/cruises/${props.cruise.slug}`, {
+            _method: 'put',
+            forceFormData: true,
+        });
     } else {
-        form.post('/admin/cruises');
+        form.post('/admin/cruises', {
+            forceFormData: true,
+        });
     }
 }
 </script>
@@ -150,9 +179,49 @@ function submit() {
                             </button>
                         </div>
                     </div>
-                    <div>
-                        <label class="block text-sm font-medium text-navy-600 mb-1">Ảnh đại diện (URL)</label>
-                        <input v-model="form.image" type="text" placeholder="https://..." class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
+                    <div class="md:col-span-2">
+                        <label class="block text-sm font-medium text-navy-600 mb-2">Ảnh đại diện</label>
+                        <!-- Mode toggle -->
+                        <div class="flex gap-2 mb-3">
+                            <button type="button" @click="imageMode = 'url'"
+                                class="px-3 py-1.5 text-xs font-medium rounded-lg transition-colors"
+                                :class="imageMode === 'url' ? 'bg-gold-500 text-white' : 'bg-navy-100 text-navy-500 hover:bg-navy-200'">
+                                Nhập URL
+                            </button>
+                            <button type="button" @click="imageMode = 'upload'"
+                                class="px-3 py-1.5 text-xs font-medium rounded-lg transition-colors"
+                                :class="imageMode === 'upload' ? 'bg-gold-500 text-white' : 'bg-navy-100 text-navy-500 hover:bg-navy-200'">
+                                Tải ảnh lên
+                            </button>
+                        </div>
+                        <!-- URL mode -->
+                        <div v-if="imageMode === 'url'">
+                            <input v-model="form.image" type="text" placeholder="https://..." class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
+                            <div v-if="form.image" class="mt-2">
+                                <img :src="form.image" alt="Preview" class="w-40 h-28 rounded-lg object-cover border border-navy-100" @error="$event.target.style.display='none'" />
+                            </div>
+                        </div>
+                        <!-- Upload mode -->
+                        <div v-else>
+                            <div
+                                @click="$refs.cruiseFileInput.click()"
+                                class="border-2 border-dashed border-navy-200 hover:border-gold-400 hover:bg-navy-50 rounded-xl p-6 text-center cursor-pointer transition-all"
+                            >
+                                <input ref="cruiseFileInput" type="file" accept="image/jpeg,image/png,image/webp" class="hidden" @change="onFileSelect" />
+                                <svg class="w-8 h-8 mx-auto mb-2 text-navy-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                                </svg>
+                                <p class="text-sm text-navy-500 font-medium">Click để chọn ảnh</p>
+                                <p class="text-xs text-navy-400 mt-1">JPG, PNG, WEBP - Tối đa 5MB</p>
+                            </div>
+                            <div v-if="imagePreview || (!form.image_file && form.image)" class="mt-3 flex items-center gap-3">
+                                <img :src="imagePreview || form.image" alt="Preview" class="w-40 h-28 rounded-lg object-cover border border-navy-100" />
+                                <button v-if="form.image_file" type="button" @click="removeUploadedFile" class="p-1.5 rounded-lg text-navy-400 hover:text-red-500 hover:bg-red-50 transition-colors">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                </button>
+                            </div>
+                        </div>
+                        <p v-if="form.errors.image || form.errors.image_file" class="mt-1 text-xs text-red-500">{{ form.errors.image || form.errors.image_file }}</p>
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-navy-600 mb-1">Giá từ (VNĐ)</label>

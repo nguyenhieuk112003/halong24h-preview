@@ -3,21 +3,17 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\StoreRoomImageRequest;
+use App\Http\Requests\Admin\ReorderRoomImageRequest;
 use App\Models\Room;
 use App\Models\RoomImage;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 
 class RoomImageController extends Controller
 {
-    public function store(Request $request, Room $room)
+    public function store(StoreRoomImageRequest $request, Room $room)
     {
-        $request->validate([
-            'images' => 'required|array',
-            'images.*' => 'image|mimes:jpg,jpeg,png,webp|max:5120',
-        ]);
-
         $destPath = public_path('storage/rooms');
         File::ensureDirectoryExists($destPath);
 
@@ -86,14 +82,9 @@ class RoomImageController extends Controller
         return response()->json(['success' => true]);
     }
 
-    public function reorder(Request $request, Room $room)
+    public function reorder(ReorderRoomImageRequest $request, Room $room)
     {
-        $request->validate([
-            'order' => 'required|array',
-            'order.*' => 'integer|exists:room_images,id',
-        ]);
-
-        foreach ($request->order as $index => $imageId) {
+        foreach ($request->validated()['order'] as $index => $imageId) {
             RoomImage::where('id', $imageId)
                 ->where('room_id', $room->id)
                 ->update(['sort_order' => $index + 1]);

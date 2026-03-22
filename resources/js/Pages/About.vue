@@ -1,7 +1,7 @@
 <script setup>
 import { Head, Link } from '@inertiajs/vue3';
 import GuestLayout from '@/Layouts/GuestLayout.vue';
-import { useLocale } from '@/composables/useLocale';
+import { useLocale } from '@/Composables/useLocale';
 
 const { t } = useLocale();
 </script>

@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\StoreCarouselRequest;
+use App\Http\Requests\Admin\UpdateCarouselRequest;
+use App\Http\Requests\Admin\UpdateCarouselOrderRequest;
 use App\Models\Carousel;
-use Illuminate\Http\Request;
 use Inertia\Inertia;
 
 class CarouselController extends Controller
@@ -26,18 +28,9 @@ class CarouselController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(StoreCarouselRequest $request)
     {
-        $validated = $request->validate([
-            'image' => 'required|string|max:300',
-            'title_vi' => 'nullable|string|max:200',
-            'title_en' => 'nullable|string|max:200',
-            'subtitle_vi' => 'nullable|string|max:300',
-            'subtitle_en' => 'nullable|string|max:300',
-            'link' => 'nullable|string|max:300',
-            'sort_order' => 'nullable|integer',
-            'is_active' => 'boolean',
-        ]);
+        $validated = $request->validated();
 
         if (!isset($validated['sort_order'])) {
             $validated['sort_order'] = (Carousel::max('sort_order') ?? 0) + 1;
@@ -56,20 +49,9 @@ class CarouselController extends Controller
         ]);
     }
 
-    public function update(Request $request, Carousel $carousel)
+    public function update(UpdateCarouselRequest $request, Carousel $carousel)
     {
-        $validated = $request->validate([
-            'image' => 'required|string|max:300',
-            'title_vi' => 'nullable|string|max:200',
-            'title_en' => 'nullable|string|max:200',
-            'subtitle_vi' => 'nullable|string|max:300',
-            'subtitle_en' => 'nullable|string|max:300',
-            'link' => 'nullable|string|max:300',
-            'sort_order' => 'nullable|integer',
-            'is_active' => 'boolean',
-        ]);
-
-        $carousel->update($validated);
+        $carousel->update($request->validated());
 
         return redirect()->route('admin.carousels.index')->with('success', 'Cập nhật carousel thành công!');
     }
@@ -81,15 +63,9 @@ class CarouselController extends Controller
         return redirect()->route('admin.carousels.index')->with('success', 'Đã xoá carousel!');
     }
 
-    public function updateOrder(Request $request)
+    public function updateOrder(UpdateCarouselOrderRequest $request)
     {
-        $request->validate([
-            'items' => 'required|array',
-            'items.*.id' => 'required|exists:carousels,id',
-            'items.*.sort_order' => 'required|integer',
-        ]);
-
-        foreach ($request->items as $item) {
+        foreach ($request->validated()['items'] as $item) {
             Carousel::where('id', $item['id'])->update(['sort_order' => $item['sort_order']]);
         }
 

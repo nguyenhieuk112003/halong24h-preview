@@ -2,9 +2,9 @@
 import { ref, computed, watch } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import GuestLayout from '@/Layouts/GuestLayout.vue';
-import { useLocale } from '@/composables/useLocale';
-import { usePrice } from '@/composables/usePrice';
-import { useImage } from '@/composables/useImage';
+import { useLocale } from '@/Composables/useLocale';
+import { usePrice } from '@/Composables/usePrice';
+import { useImage } from '@/Composables/useImage';
 
 const { t, isVi } = useLocale();
 const { formatPrice } = usePrice();

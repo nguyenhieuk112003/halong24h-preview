@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Guest;
 
 use App\Events\BookingCreated;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Guest\CheckAvailabilityRequest;
+use App\Http\Requests\Guest\StoreBookingRequest;
 use App\Models\Room;
 use App\Models\Booking;
 use App\Models\BookingDetail;
@@ -23,13 +25,9 @@ class BookingController extends Controller
         ]);
     }
 
-    public function checkAvailability(Request $request)
+    public function checkAvailability(CheckAvailabilityRequest $request)
     {
-        $validated = $request->validate([
-            'room_id' => 'required|exists:rooms,id',
-            'check_in' => 'required|date|after_or_equal:today',
-            'check_out' => 'required|date|after:check_in',
-        ]);
+        $validated = $request->validated();
 
         $room = Room::findOrFail($validated['room_id']);
 
@@ -50,16 +48,9 @@ class BookingController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(StoreBookingRequest $request)
     {
-        $validated = $request->validate([
-            'room_id' => 'required|exists:rooms,id',
-            'check_in' => 'required|date|after_or_equal:today',
-            'check_out' => 'required|date|after:check_in',
-            'guest_name' => 'required|string|max:100',
-            'guest_phone' => 'required|string|max:20',
-            'guest_address' => 'nullable|string|max:500',
-        ]);
+        $validated = $request->validated();
 
         $booking = DB::transaction(function () use ($validated) {
             $room = Room::lockForUpdate()->findOrFail($validated['room_id']);
@@ -105,12 +96,8 @@ class BookingController extends Controller
 
     public function success(Request $request)
     {
-        $request->validate([
-            'code' => 'required|string|size:12',
-        ]);
-
         $booking = Booking::with(['room.images', 'room.building', 'detail'])
-            ->where('booking_code', $request->code)
+            ->where('booking_code', $request->query('code'))
             ->firstOrFail();
 
         return Inertia::render('Booking/Success', [
@@ -122,7 +109,6 @@ class BookingController extends Controller
 
     private function hasConflicts(int $roomId, string $checkIn, string $checkOut): bool
     {
-        // Check booking conflicts
         $bookingConflicts = Booking::where('room_id', $roomId)
             ->whereIn('booking_status', ['pending', 'confirmed'])
             ->where('check_out', '>', $checkIn)
@@ -133,7 +119,6 @@ class BookingController extends Controller
             return true;
         }
 
-        // Check calendar blocks
         $calendarBlocks = Room::find($roomId)?->calendars()
             ->where('date', '>=', $checkIn)
             ->where('date', '<', $checkOut)
