@@ -51,15 +51,25 @@ class RoomController extends Controller
 
         $this->syncRelationships($room, $request);
 
-        return redirect()->route('admin.rooms.index')->with('success', 'Tạo phòng thành công!');
+        return redirect()->route('admin.rooms.edit', $room)->with('success', 'Tạo phòng thành công! Bạn có thể thêm hình ảnh.');
     }
 
     public function edit(Room $room)
     {
         $room->load(['images', 'facilities', 'features', 'paidServices', 'bedroomLayouts']);
 
+        $roomData = $room->toArray();
+        $roomData['images'] = $room->images->map(fn($img) => [
+            'id' => $img->id,
+            'image' => $img->image,
+            'url' => asset('storage/' . $img->image),
+            'is_thumb' => $img->is_thumb,
+            'sort_order' => $img->sort_order,
+            'caption' => $img->caption,
+        ]);
+
         return Inertia::render('Admin/Rooms/Form', [
-            'room' => $room,
+            'room' => $roomData,
             ...$this->lookupData(),
         ]);
     }

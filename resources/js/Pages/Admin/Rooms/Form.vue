@@ -2,6 +2,7 @@
 import { ref, computed } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
+import axios from 'axios';
 
 const props = defineProps({
     room: { type: Object, default: null },
@@ -17,6 +18,98 @@ const props = defineProps({
 
 const isEdit = computed(() => !!props.room);
 const activeTab = ref('basic');
+
+// Image management
+const roomImages = ref(props.room?.images || []);
+const uploading = ref(false);
+const uploadProgress = ref(0);
+const dragOver = ref(false);
+const dragIndex = ref(null);
+
+function onFileSelect(event) {
+    const files = event.target.files;
+    if (files.length) uploadImages(files);
+    event.target.value = '';
+}
+
+function onDrop(event) {
+    dragOver.value = false;
+    const files = event.dataTransfer.files;
+    if (files.length) uploadImages(files);
+}
+
+async function uploadImages(files) {
+    if (!props.room?.slug) return;
+
+    uploading.value = true;
+    uploadProgress.value = 0;
+
+    const formData = new FormData();
+    for (const file of files) {
+        formData.append('images[]', file);
+    }
+
+    try {
+        const response = await axios.post(`/admin/rooms/${props.room.slug}/images`, formData, {
+            headers: { 'Content-Type': 'multipart/form-data' },
+            onUploadProgress: (e) => {
+                uploadProgress.value = Math.round((e.loaded * 100) / e.total);
+            },
+        });
+        roomImages.value.push(...response.data.images);
+    } catch (error) {
+        const msg = error.response?.data?.message || 'Upload that bai!';
+        alert(msg);
+    } finally {
+        uploading.value = false;
+        uploadProgress.value = 0;
+    }
+}
+
+async function deleteImage(image) {
+    if (!confirm('Xoa hinh anh nay?')) return;
+
+    try {
+        await axios.delete(`/admin/rooms/${props.room.slug}/images/${image.id}`);
+        roomImages.value = roomImages.value.filter(i => i.id !== image.id);
+        // If deleted was thumb, first image becomes thumb
+        if (image.is_thumb && roomImages.value.length > 0) {
+            roomImages.value[0].is_thumb = true;
+        }
+    } catch (error) {
+        alert('Khong the xoa hinh anh!');
+    }
+}
+
+async function setThumb(image) {
+    try {
+        await axios.patch(`/admin/rooms/${props.room.slug}/images/${image.id}/thumb`);
+        roomImages.value.forEach(i => i.is_thumb = i.id === image.id);
+    } catch (error) {
+        alert('Khong the dat lam anh dai dien!');
+    }
+}
+
+function onDragStart(index) {
+    dragIndex.value = index;
+}
+
+function onDragOver(index) {
+    if (dragIndex.value === null || dragIndex.value === index) return;
+    const item = roomImages.value.splice(dragIndex.value, 1)[0];
+    roomImages.value.splice(index, 0, item);
+    dragIndex.value = index;
+}
+
+async function onDragEnd() {
+    dragIndex.value = null;
+    const order = roomImages.value.map(i => i.id);
+    try {
+        await axios.patch(`/admin/rooms/${props.room.slug}/images/reorder`, { order });
+    } catch (error) {
+        // silent fail
+    }
+}
 
 const tabs = [
     { key: 'basic', label: 'Thông tin cơ bản' },
@@ -365,12 +458,107 @@ function submit() {
             <!-- Tab: Images -->
             <div v-show="activeTab === 'images'" class="bg-white rounded-xl shadow-sm p-6">
                 <h3 class="text-lg font-display font-bold text-navy-700 mb-6">Hình ảnh</h3>
-                <div class="border-2 border-dashed border-navy-200 rounded-xl p-12 text-center">
+
+                <!-- Not saved yet -->
+                <div v-if="!isEdit" class="border-2 border-dashed border-navy-200 rounded-xl p-12 text-center">
                     <svg class="w-12 h-12 text-navy-300 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
                     </svg>
-                    <p class="text-navy-400 text-sm">Chức năng upload hình ảnh sẽ được cập nhật</p>
-                    <p class="text-navy-300 text-xs mt-1">TODO: Implement image upload</p>
+                    <p class="text-navy-500 text-sm font-medium">Vui lòng lưu phòng trước khi thêm hình ảnh</p>
+                    <p class="text-navy-400 text-xs mt-1">Sau khi tạo phòng, bạn sẽ được chuyển sang trang chỉnh sửa để upload ảnh.</p>
+                </div>
+
+                <!-- Upload area (edit mode) -->
+                <div v-else>
+                    <!-- Drop zone -->
+                    <div
+                        @dragover.prevent="dragOver = true"
+                        @dragleave.prevent="dragOver = false"
+                        @drop.prevent="onDrop"
+                        @click="$refs.fileInput.click()"
+                        class="border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-all"
+                        :class="dragOver ? 'border-gold-500 bg-gold-50' : 'border-navy-200 hover:border-gold-400 hover:bg-navy-50'"
+                    >
+                        <input ref="fileInput" type="file" multiple accept="image/*" class="hidden" @change="onFileSelect" />
+
+                        <svg class="w-10 h-10 mx-auto mb-3" :class="dragOver ? 'text-gold-500' : 'text-navy-300'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                        </svg>
+                        <p class="text-sm font-medium" :class="dragOver ? 'text-gold-600' : 'text-navy-500'">
+                            Kéo thả ảnh vào đây hoặc click để chọn
+                        </p>
+                        <p class="text-xs text-navy-400 mt-1">JPG, PNG, WEBP - Tối đa 5MB mỗi ảnh</p>
+                    </div>
+
+                    <!-- Upload progress -->
+                    <div v-if="uploading" class="mt-4">
+                        <div class="flex items-center gap-3">
+                            <div class="flex-1 bg-navy-100 rounded-full h-2 overflow-hidden">
+                                <div class="bg-gold-500 h-full rounded-full transition-all duration-300" :style="{ width: uploadProgress + '%' }"></div>
+                            </div>
+                            <span class="text-sm text-navy-500 font-medium">{{ uploadProgress }}%</span>
+                        </div>
+                        <p class="text-xs text-navy-400 mt-1">Đang tải ảnh lên...</p>
+                    </div>
+
+                    <!-- Image grid -->
+                    <div v-if="roomImages.length > 0" class="mt-6 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                        <div
+                            v-for="(image, index) in roomImages"
+                            :key="image.id"
+                            draggable="true"
+                            @dragstart="onDragStart(index)"
+                            @dragover.prevent="onDragOver(index)"
+                            @dragend="onDragEnd"
+                            class="relative group rounded-xl overflow-hidden border-2 transition-all cursor-grab active:cursor-grabbing"
+                            :class="image.is_thumb ? 'border-gold-500 ring-2 ring-gold-500/20' : 'border-navy-100 hover:border-navy-300'"
+                        >
+                            <div class="aspect-[4/3] bg-navy-50">
+                                <img :src="image.url" :alt="image.caption || 'Room image'" class="w-full h-full object-cover" />
+                            </div>
+
+                            <!-- Thumb badge -->
+                            <div v-if="image.is_thumb" class="absolute top-2 left-2 bg-gold-500 text-white text-xs font-bold px-2 py-0.5 rounded-full shadow">
+                                Ảnh đại diện
+                            </div>
+
+                            <!-- Overlay actions -->
+                            <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                                <button
+                                    v-if="!image.is_thumb"
+                                    type="button"
+                                    @click="setThumb(image)"
+                                    class="p-2 bg-white rounded-lg text-navy-700 hover:bg-gold-500 hover:text-white transition-colors"
+                                    title="Đặt làm ảnh đại diện"
+                                >
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/>
+                                    </svg>
+                                </button>
+                                <button
+                                    type="button"
+                                    @click="deleteImage(image)"
+                                    class="p-2 bg-white rounded-lg text-red-600 hover:bg-red-500 hover:text-white transition-colors"
+                                    title="Xóa ảnh"
+                                >
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                    </svg>
+                                </button>
+                            </div>
+
+                            <!-- Drag handle hint -->
+                            <div class="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <svg class="w-5 h-5 text-white drop-shadow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8h16M4 16h16"/>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <p v-if="roomImages.length > 1" class="text-xs text-navy-400 mt-3">
+                        Kéo thả để sắp xếp thứ tự ảnh. Hover vào ảnh để xóa hoặc đặt làm ảnh đại diện.
+                    </p>
                 </div>
             </div>
 

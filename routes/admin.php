@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\RoomController;
+use App\Http\Controllers\Admin\RoomImageController;
 use App\Http\Controllers\Admin\BookingController;
 use App\Http\Controllers\Admin\CruiseController;
 use App\Http\Controllers\Admin\ServiceController;
@@ -18,6 +19,10 @@ Route::prefix('admin')->middleware(['web', 'auth', 'admin'])->name('admin.')->gr
     // Rooms
     Route::resource('rooms', RoomController::class)->except(['show']);
     Route::patch('rooms/{room}/toggle-status', [RoomController::class, 'toggleStatus'])->name('rooms.toggle-status');
+    Route::post('rooms/{room}/images', [RoomImageController::class, 'store'])->name('rooms.images.store');
+    Route::patch('rooms/{room}/images/reorder', [RoomImageController::class, 'reorder'])->name('rooms.images.reorder');
+    Route::delete('rooms/{room}/images/{image}', [RoomImageController::class, 'destroy'])->name('rooms.images.destroy');
+    Route::patch('rooms/{room}/images/{image}/thumb', [RoomImageController::class, 'setThumb'])->name('rooms.images.set-thumb');
 
     // Bookings
     Route::get('bookings', [BookingController::class, 'index'])->name('bookings.index');
