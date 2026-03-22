@@ -17,7 +17,7 @@ class CruiseController extends Controller
             ->when($request->search, fn($q, $s) => $q->where('name', 'like', "%{$s}%"))
             ->when($request->status !== null && $request->status !== '', fn($q) => $q->where('is_active', $request->status))
             ->orderBy('sort_order')
-            ->paginate(15)
+            ->paginate(5)
             ->withQueryString();
 
         return Inertia::render('Admin/Cruises/Index', [
@@ -40,7 +40,7 @@ class CruiseController extends Controller
 
         $cruise = Cruise::create($data);
 
-        $this->syncNestedRelationships($cruise, $request);
+        $this->syncNestedRelationships($cruise, $data);
 
         return redirect()->route('admin.cruises.index')->with('success', 'Tạo du thuyền thành công!');
     }
@@ -62,14 +62,14 @@ class CruiseController extends Controller
         $cruise->update($data);
 
         // Delete and recreate nested relationships
-        if ($request->has('cabins')) {
+        if (isset($data['cabins'])) {
             $cruise->cabins()->delete();
         }
-        if ($request->has('itineraries')) {
+        if (isset($data['itineraries'])) {
             $cruise->itineraries()->delete();
         }
 
-        $this->syncNestedRelationships($cruise, $request);
+        $this->syncNestedRelationships($cruise, $data);
 
         return redirect()->route('admin.cruises.edit', $cruise)->with('success', 'Cập nhật du thuyền thành công!');
     }
@@ -101,16 +101,16 @@ class CruiseController extends Controller
         return $data;
     }
 
-    private function syncNestedRelationships(Cruise $cruise, $request): void
+    private function syncNestedRelationships(Cruise $cruise, array $data): void
     {
-        if ($request->has('cabins')) {
-            foreach ($request->cabins as $index => $cabinData) {
+        if (!empty($data['cabins'])) {
+            foreach ($data['cabins'] as $index => $cabinData) {
                 $cruise->cabins()->create(array_merge($cabinData, ['sort_order' => $index]));
             }
         }
 
-        if ($request->has('itineraries')) {
-            foreach ($request->itineraries as $index => $itineraryData) {
+        if (!empty($data['itineraries'])) {
+            foreach ($data['itineraries'] as $index => $itineraryData) {
                 $cruise->itineraries()->create(array_merge($itineraryData, ['sort_order' => $index]));
             }
         }

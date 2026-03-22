@@ -4,10 +4,15 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Spatie\Translatable\HasTranslations;
 
 class PropertyType extends Model
 {
+    use HasTranslations;
+
     protected $guarded = [];
+
+    public array $translatable = ['name'];
 
     public function roomTypes(): HasMany
     {
@@ -22,11 +27,5 @@ class PropertyType extends Model
     public function rooms(): HasMany
     {
         return $this->hasMany(Room::class);
-    }
-
-    public function getLocalizedNameAttribute(): string
-    {
-        $locale = app()->getLocale();
-        return $this->{"name_{$locale}"} ?? $this->name_vi;
     }
 }

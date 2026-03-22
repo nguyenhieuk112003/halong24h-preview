@@ -22,7 +22,7 @@ class BookingController extends Controller
             ->when($request->date_from, fn($q, $v) => $q->where('check_in', '>=', $v))
             ->when($request->date_to, fn($q, $v) => $q->where('check_out', '<=', $v))
             ->latest()
-            ->paginate(15)
+            ->paginate(5)
             ->withQueryString();
 
         return Inertia::render('Admin/Bookings/Index', [
@@ -36,7 +36,7 @@ class BookingController extends Controller
         $bookings = Booking::with(['room', 'detail', 'user'])
             ->where('booking_status', 'pending')
             ->latest()
-            ->paginate(15)
+            ->paginate(5)
             ->withQueryString();
 
         return Inertia::render('Admin/Bookings/New', [
@@ -75,12 +75,17 @@ class BookingController extends Controller
     {
         $bookings = Booking::with(['room', 'detail', 'user'])
             ->where('refund', true)
+            ->when($request->search, function ($q, $s) {
+                $q->where('booking_code', 'like', "%{$s}%")
+                  ->orWhere('guest_name', 'like', "%{$s}%");
+            })
             ->latest()
-            ->paginate(15)
+            ->paginate(5)
             ->withQueryString();
 
         return Inertia::render('Admin/Bookings/Refunds', [
             'bookings' => $bookings,
+            'filters' => $request->only(['search']),
         ]);
     }
 }

@@ -3,29 +3,20 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Spatie\Translatable\HasTranslations;
 
 class Carousel extends Model
 {
+    use HasTranslations;
+
     protected $guarded = [];
+
+    public array $translatable = ['title', 'subtitle'];
 
     protected function casts(): array
     {
         return [
             'is_active' => 'boolean',
         ];
-    }
-
-    // ── Accessors ──
-
-    public function getLocalizedTitleAttribute(): string
-    {
-        $locale = app()->getLocale();
-        return $this->{"title_{$locale}"} ?? $this->title_vi;
-    }
-
-    public function getLocalizedSubtitleAttribute(): string
-    {
-        $locale = app()->getLocale();
-        return $this->{"subtitle_{$locale}"} ?? $this->subtitle_vi;
     }
 }

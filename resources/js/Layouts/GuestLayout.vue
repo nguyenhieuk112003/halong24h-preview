@@ -27,7 +27,6 @@ const navLinks = [
     { name: 'nav_rooms', href: '/rooms' },
     { name: 'nav_cruises', href: '/cruises' },
     { name: 'nav_services', href: '/services' },
-    { name: 'nav_about', href: '/about' },
     { name: 'nav_contact', href: '/contact' },
 ];
 

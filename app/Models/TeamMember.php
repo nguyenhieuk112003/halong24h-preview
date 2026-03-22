@@ -3,14 +3,13 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Spatie\Translatable\HasTranslations;
 
 class TeamMember extends Model
 {
+    use HasTranslations;
+
     protected $guarded = [];
 
-    public function getLocalizedRoleAttribute(): string
-    {
-        $locale = app()->getLocale();
-        return $this->{"role_{$locale}"} ?? $this->role_vi;
-    }
+    public array $translatable = ['role'];
 }

@@ -5,6 +5,7 @@ use App\Http\Controllers\Guest\HomeController;
 use App\Http\Controllers\Guest\RoomController;
 use App\Http\Controllers\Guest\CruiseController;
 use App\Http\Controllers\Guest\BookingController;
+use App\Http\Controllers\Guest\ContactController;
 use Illuminate\Support\Facades\Route;
 
 // Public routes
@@ -34,8 +35,8 @@ Route::middleware('guest')->group(function () {
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth');
 
 // Static pages
-Route::get('/about', fn() => \Inertia\Inertia::render('About'))->name('about');
 Route::get('/contact', fn() => \Inertia\Inertia::render('Contact'))->name('contact');
+Route::post('/contact', [ContactController::class, 'store'])->name('contact.store')->middleware('throttle:contact');
 Route::get('/services', function () {
     $services = \App\Models\TouristService::where('is_active', true)->orderBy('sort_order')->get();
     return \Inertia\Inertia::render('Services/Index', ['services' => $services]);

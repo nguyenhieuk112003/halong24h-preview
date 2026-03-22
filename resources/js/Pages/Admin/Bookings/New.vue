@@ -1,6 +1,9 @@
 <script setup>
 import { Head, Link, router } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
+import { usePrice } from '@/Composables/usePrice';
+
+const { formatPrice } = usePrice();
 
 const props = defineProps({
     bookings: Object,
@@ -9,11 +12,6 @@ const props = defineProps({
         default: () => ({ search: '' }),
     },
 });
-
-function formatPrice(price) {
-    if (!price) return '0đ';
-    return new Intl.NumberFormat('vi-VN').format(price) + 'đ';
-}
 
 function confirmBooking(id) {
     if (confirm('Xác nhận booking này?')) {
@@ -69,7 +67,7 @@ function cancelBooking(id) {
                                 <div class="font-medium text-navy-700">{{ booking.guest_name }}</div>
                                 <div class="text-xs text-navy-400">{{ booking.guest_phone }}</div>
                             </td>
-                            <td class="px-6 py-4 text-navy-500">{{ booking.room?.name_vi || '—' }}</td>
+                            <td class="px-6 py-4 text-navy-500">{{ booking.room?.name?.vi || booking.room?.name || '—' }}</td>
                             <td class="px-6 py-4 text-navy-500">{{ booking.check_in }}</td>
                             <td class="px-6 py-4 text-navy-500">{{ booking.check_out }}</td>
                             <td class="px-6 py-4 text-right font-semibold text-navy-700">{{ formatPrice(booking.detail?.total_pay) }}</td>

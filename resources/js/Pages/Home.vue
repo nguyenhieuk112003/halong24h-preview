@@ -314,7 +314,7 @@ function handleSearch() {
                                 {{ cruise.name }}
                             </h3>
                             <p class="text-white/50 text-sm mb-4 line-clamp-2">
-                                {{ isVi ? cruise.desc_vi : cruise.desc_en }}
+                                {{ cruise.desc?.[isVi ? 'vi' : 'en'] || cruise.desc?.vi || '' }}
                             </p>
                             <Link
                                 :href="`/cruises/${cruise.slug || cruise.id}`"

@@ -1,7 +1,10 @@
 <script setup>
 import { ref, computed } from 'vue';
-import { Head, Link, useForm, router } from '@inertiajs/vue3';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
+import { useTranslate } from '@/Composables/useTranslate';
+
+const { translating, translateFields } = useTranslate();
 
 const props = defineProps({
     cruise: { type: Object, default: null },
@@ -9,35 +12,42 @@ const props = defineProps({
 
 const isEdit = computed(() => !!props.cruise);
 const activeTab = ref('basic');
-const imageMode = ref('url'); // 'url' or 'upload'
+const imageMode = ref('url');
 const imagePreview = ref(null);
-const fileInput = ref(null);
+const cruiseFileInput = ref(null);
 
 const tabs = [
     { key: 'basic', label: 'Thông tin cơ bản' },
+    { key: 'content', label: 'Nội dung' },
     { key: 'cabins', label: 'Cabin' },
     { key: 'itinerary', label: 'Lịch trình' },
 ];
+
+const locales = [
+    { key: 'vi', label: 'Tiếng Việt', flag: 'VI' },
+    { key: 'en', label: 'English', flag: 'EN' },
+];
+const activeLang = ref('vi');
+
+// Convert arrays to newline-separated strings for textarea binding
+function arrToText(arr) {
+    return Array.isArray(arr) ? arr.join('\n') : (arr || '');
+}
 
 const form = useForm({
     name: props.cruise?.name || '',
     slug: props.cruise?.slug || '',
     star_class: props.cruise?.star_class || 5,
-    desc_vi: props.cruise?.desc_vi || '',
-    desc_en: props.cruise?.desc_en || '',
-    long_desc_vi: props.cruise?.long_desc_vi || '',
-    long_desc_en: props.cruise?.long_desc_en || '',
+    desc: { vi: props.cruise?.desc?.vi || '', en: props.cruise?.desc?.en || '' },
+    long_desc: { vi: props.cruise?.long_desc?.vi || '', en: props.cruise?.long_desc?.en || '' },
     price_from: props.cruise?.price_from || '',
     price_2d1n: props.cruise?.price_2d1n || '',
     price_3d2n: props.cruise?.price_3d2n || '',
     cabin_count: props.cruise?.cabin_count || null,
     year_launched: props.cruise?.year_launched || null,
-    route_vi: props.cruise?.route_vi || '',
-    route_en: props.cruise?.route_en || '',
-    highlights_vi: props.cruise?.highlights_vi || [],
-    highlights_en: props.cruise?.highlights_en || [],
-    amenities_vi: props.cruise?.amenities_vi || [],
-    amenities_en: props.cruise?.amenities_en || [],
+    route: { vi: props.cruise?.route?.vi || '', en: props.cruise?.route?.en || '' },
+    highlights: { vi: arrToText(props.cruise?.highlights?.vi), en: arrToText(props.cruise?.highlights?.en) },
+    amenities: { vi: arrToText(props.cruise?.amenities?.vi), en: arrToText(props.cruise?.amenities?.en) },
     image: props.cruise?.image || '',
     image_file: null,
     theme_color: props.cruise?.theme_color || '',
@@ -49,13 +59,8 @@ const form = useForm({
 
 function addCabin() {
     form.cabins.push({
-        name_vi: '',
-        name_en: '',
-        area: '',
-        max_guests: 2,
-        price: '',
-        price_weekend: '',
-        description_vi: '',
+        name: { vi: '', en: '' }, area: '', max_guests: 2,
+        price: '', price_weekend: '', description: { vi: '', en: '' },
     });
 }
 
@@ -65,12 +70,8 @@ function removeCabin(index) {
 
 function addItinerary() {
     form.itineraries.push({
-        day: form.itineraries.length + 1,
-        time: '',
-        title_vi: '',
-        title_en: '',
-        description_vi: '',
-        description_en: '',
+        day: form.itineraries.length + 1, time: '',
+        title: { vi: '', en: '' }, description: { vi: '', en: '' },
     });
 }
 
@@ -88,7 +89,13 @@ function onFileSelect(e) {
 function removeUploadedFile() {
     form.image_file = null;
     imagePreview.value = null;
-    if (fileInput.value) fileInput.value.value = '';
+    if (cruiseFileInput.value) cruiseFileInput.value.value = '';
+}
+
+// Convert newline-separated text back to arrays before submit
+function textToArr(text) {
+    if (!text) return [];
+    return text.split('\n').map(s => s.trim()).filter(Boolean);
 }
 
 function submit() {
@@ -99,10 +106,18 @@ function submit() {
         form.image_file = null;
     }
 
+    // Transform text fields to arrays for backend
+    form.transform((data) => ({
+        ...data,
+        highlights: { vi: textToArr(data.highlights.vi), en: textToArr(data.highlights.en) },
+        amenities: { vi: textToArr(data.amenities.vi), en: textToArr(data.amenities.en) },
+    }));
+
     if (isEdit.value) {
         form.post(`/admin/cruises/${props.cruise.slug}`, {
-            _method: 'put',
             forceFormData: true,
+            headers: { 'X-HTTP-Method-Override': 'PUT' },
+            _method: 'put',
         });
     } else {
         form.post('/admin/cruises', {
@@ -137,6 +152,7 @@ function submit() {
                     <button
                         v-for="tab in tabs"
                         :key="tab.key"
+                        type="button"
                         @click="activeTab = tab.key"
                         class="px-4 py-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap"
                         :class="activeTab === tab.key
@@ -163,25 +179,31 @@ function submit() {
                     <div>
                         <label class="block text-sm font-medium text-navy-600 mb-1">Slug <span class="text-red-500">*</span></label>
                         <input v-model="form.slug" type="text" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
+                        <p v-if="form.errors.slug" class="mt-1 text-xs text-red-500">{{ form.errors.slug }}</p>
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-navy-600 mb-1">Hạng sao</label>
-                        <div class="flex items-center gap-1 mt-1">
+                        <div class="flex items-center gap-0.5 mt-1">
                             <button
-                                v-for="star in 5"
+                                v-for="star in 10"
                                 :key="star"
                                 type="button"
                                 @click="form.star_class = star"
-                                class="text-2xl transition-colors"
+                                class="text-xl transition-colors"
                                 :class="star <= form.star_class ? 'text-gold-500' : 'text-navy-200'"
                             >
                                 ★
                             </button>
                         </div>
                     </div>
+                    <div>
+                        <label class="block text-sm font-medium text-navy-600 mb-1">Màu chủ đề</label>
+                        <input v-model="form.theme_color" type="text" placeholder="#1B365D" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
+                    </div>
+
+                    <!-- Image section -->
                     <div class="md:col-span-2">
                         <label class="block text-sm font-medium text-navy-600 mb-2">Ảnh đại diện</label>
-                        <!-- Mode toggle -->
                         <div class="flex gap-2 mb-3">
                             <button type="button" @click="imageMode = 'url'"
                                 class="px-3 py-1.5 text-xs font-medium rounded-lg transition-colors"
@@ -194,17 +216,15 @@ function submit() {
                                 Tải ảnh lên
                             </button>
                         </div>
-                        <!-- URL mode -->
                         <div v-if="imageMode === 'url'">
                             <input v-model="form.image" type="text" placeholder="https://..." class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
                             <div v-if="form.image" class="mt-2">
                                 <img :src="form.image" alt="Preview" class="w-40 h-28 rounded-lg object-cover border border-navy-100" @error="$event.target.style.display='none'" />
                             </div>
                         </div>
-                        <!-- Upload mode -->
                         <div v-else>
                             <div
-                                @click="$refs.cruiseFileInput.click()"
+                                @click="cruiseFileInput.click()"
                                 class="border-2 border-dashed border-navy-200 hover:border-gold-400 hover:bg-navy-50 rounded-xl p-6 text-center cursor-pointer transition-all"
                             >
                                 <input ref="cruiseFileInput" type="file" accept="image/jpeg,image/png,image/webp" class="hidden" @change="onFileSelect" />
@@ -223,6 +243,8 @@ function submit() {
                         </div>
                         <p v-if="form.errors.image || form.errors.image_file" class="mt-1 text-xs text-red-500">{{ form.errors.image || form.errors.image_file }}</p>
                     </div>
+
+                    <!-- Prices -->
                     <div>
                         <label class="block text-sm font-medium text-navy-600 mb-1">Giá từ (VNĐ)</label>
                         <input v-model="form.price_from" type="text" placeholder="3.800.000" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
@@ -235,6 +257,8 @@ function submit() {
                         <label class="block text-sm font-medium text-navy-600 mb-1">Giá 3N2Đ (VNĐ)</label>
                         <input v-model="form.price_3d2n" type="text" placeholder="5.800.000" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
                     </div>
+
+                    <!-- Specs -->
                     <div>
                         <label class="block text-sm font-medium text-navy-600 mb-1">Số cabin</label>
                         <input v-model="form.cabin_count" type="number" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
@@ -245,27 +269,11 @@ function submit() {
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-navy-600 mb-1">Tuyến (VI)</label>
-                        <input v-model="form.route_vi" type="text" placeholder="Vịnh Hạ Long" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
+                        <input v-model="form.route.vi" type="text" placeholder="Vịnh Hạ Long" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-navy-600 mb-1">Tuyến (EN)</label>
-                        <input v-model="form.route_en" type="text" placeholder="Ha Long Bay" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
-                    </div>
-                    <div class="md:col-span-2">
-                        <label class="block text-sm font-medium text-navy-600 mb-1">Mô tả (Tiếng Việt)</label>
-                        <textarea v-model="form.desc_vi" rows="4" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500"></textarea>
-                    </div>
-                    <div class="md:col-span-2">
-                        <label class="block text-sm font-medium text-navy-600 mb-1">Mô tả (English)</label>
-                        <textarea v-model="form.desc_en" rows="4" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500"></textarea>
-                    </div>
-                    <div class="md:col-span-2">
-                        <label class="block text-sm font-medium text-navy-600 mb-1">Điểm nổi bật (Tiếng Việt)</label>
-                        <textarea v-model="form.highlights_vi" rows="3" placeholder="Mỗi dòng một điểm nổi bật" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500"></textarea>
-                    </div>
-                    <div class="md:col-span-2">
-                        <label class="block text-sm font-medium text-navy-600 mb-1">Điểm nổi bật (English)</label>
-                        <textarea v-model="form.highlights_en" rows="3" placeholder="One highlight per line" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500"></textarea>
+                        <input v-model="form.route.en" type="text" placeholder="Ha Long Bay" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
                     </div>
                 </div>
 
@@ -275,6 +283,80 @@ function submit() {
                         <span class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform" :class="form.is_active ? 'translate-x-6' : 'translate-x-1'"></span>
                     </button>
                     <span class="text-sm text-navy-500">{{ form.is_active ? 'Hoạt động' : 'Ẩn' }}</span>
+                </div>
+            </div>
+
+            <!-- Tab: Content (multilingual) -->
+            <div v-show="activeTab === 'content'" class="bg-white rounded-xl shadow-sm p-6">
+                <!-- Language sub-tabs -->
+                <div class="flex items-center gap-2 mb-6 border-b border-navy-100 pb-3">
+                    <button
+                        v-for="locale in locales"
+                        :key="locale.key"
+                        type="button"
+                        @click="activeLang = locale.key"
+                        class="px-4 py-2 text-sm font-medium rounded-lg transition-colors"
+                        :class="activeLang === locale.key
+                            ? 'bg-navy-700 text-white'
+                            : 'bg-navy-50 text-navy-500 hover:bg-navy-100'"
+                    >
+                        {{ locale.flag }} — {{ locale.label }}
+                    </button>
+                    <button
+                        v-if="activeLang !== 'vi'"
+                        type="button"
+                        @click="translateFields(form, ['desc', 'long_desc', 'route', 'highlights', 'amenities'], 'vi', activeLang)"
+                        :disabled="translating"
+                        class="ml-auto px-3 py-1.5 text-xs font-medium rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 transition-colors disabled:opacity-50 inline-flex items-center gap-1.5"
+                    >
+                        <svg v-if="translating" class="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
+                        <svg v-else class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"/></svg>
+                        {{ translating ? 'Đang dịch...' : 'Dịch tự động từ TV' }}
+                    </button>
+                </div>
+
+                <!-- VI content -->
+                <div v-show="activeLang === 'vi'" class="space-y-5">
+                    <div>
+                        <label class="block text-sm font-medium text-navy-600 mb-1">Mô tả ngắn</label>
+                        <textarea v-model="form.desc.vi" rows="4" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-navy-600 mb-1">Mô tả chi tiết</label>
+                        <textarea v-model="form.long_desc.vi" rows="6" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-navy-600 mb-1">Điểm nổi bật</label>
+                        <textarea v-model="form.highlights.vi" rows="4" placeholder="Mỗi dòng một điểm nổi bật" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500"></textarea>
+                        <p class="text-xs text-navy-400 mt-1">Nhập mỗi dòng một mục</p>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-navy-600 mb-1">Tiện ích</label>
+                        <textarea v-model="form.amenities.vi" rows="4" placeholder="Mỗi dòng một tiện ích" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500"></textarea>
+                        <p class="text-xs text-navy-400 mt-1">Nhập mỗi dòng một mục</p>
+                    </div>
+                </div>
+
+                <!-- EN content -->
+                <div v-show="activeLang === 'en'" class="space-y-5">
+                    <div>
+                        <label class="block text-sm font-medium text-navy-600 mb-1">Short Description</label>
+                        <textarea v-model="form.desc.en" rows="4" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-navy-600 mb-1">Long Description</label>
+                        <textarea v-model="form.long_desc.en" rows="6" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-navy-600 mb-1">Highlights</label>
+                        <textarea v-model="form.highlights.en" rows="4" placeholder="One highlight per line" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500"></textarea>
+                        <p class="text-xs text-navy-400 mt-1">One item per line</p>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-navy-600 mb-1">Amenities</label>
+                        <textarea v-model="form.amenities.en" rows="4" placeholder="One amenity per line" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500"></textarea>
+                        <p class="text-xs text-navy-400 mt-1">One item per line</p>
+                    </div>
                 </div>
             </div>
 
@@ -302,11 +384,11 @@ function submit() {
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <div>
                             <label class="block text-sm font-medium text-navy-600 mb-1">Tên cabin (VI)</label>
-                            <input v-model="cabin.name_vi" type="text" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
+                            <input v-model="cabin.name.vi" type="text" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
                         </div>
                         <div>
                             <label class="block text-sm font-medium text-navy-600 mb-1">Tên cabin (EN)</label>
-                            <input v-model="cabin.name_en" type="text" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
+                            <input v-model="cabin.name.en" type="text" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
                         </div>
                         <div>
                             <label class="block text-sm font-medium text-navy-600 mb-1">Diện tích (m²)</label>
@@ -326,7 +408,11 @@ function submit() {
                         </div>
                         <div class="md:col-span-3">
                             <label class="block text-sm font-medium text-navy-600 mb-1">Mô tả (VI)</label>
-                            <textarea v-model="cabin.description_vi" rows="2" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500"></textarea>
+                            <textarea v-model="cabin.description.vi" rows="2" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500"></textarea>
+                        </div>
+                        <div class="md:col-span-3">
+                            <label class="block text-sm font-medium text-navy-600 mb-1">Mô tả (EN)</label>
+                            <textarea v-model="cabin.description.en" rows="2" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500"></textarea>
                         </div>
                     </div>
                 </div>
@@ -364,19 +450,19 @@ function submit() {
                         </div>
                         <div>
                             <label class="block text-sm font-medium text-navy-600 mb-1">Tiêu đề (VI)</label>
-                            <input v-model="item.title_vi" type="text" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
+                            <input v-model="item.title.vi" type="text" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
                         </div>
                         <div>
                             <label class="block text-sm font-medium text-navy-600 mb-1">Tiêu đề (EN)</label>
-                            <input v-model="item.title_en" type="text" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
+                            <input v-model="item.title.en" type="text" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
                         </div>
                         <div class="md:col-span-2">
                             <label class="block text-sm font-medium text-navy-600 mb-1">Mô tả (VI)</label>
-                            <textarea v-model="item.description_vi" rows="2" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500"></textarea>
+                            <textarea v-model="item.description.vi" rows="2" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500"></textarea>
                         </div>
                         <div class="md:col-span-2">
                             <label class="block text-sm font-medium text-navy-600 mb-1">Mô tả (EN)</label>
-                            <textarea v-model="item.description_en" rows="2" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500"></textarea>
+                            <textarea v-model="item.description.en" rows="2" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500"></textarea>
                         </div>
                     </div>
                 </div>

@@ -47,18 +47,25 @@ function getThumb(room) {
     return getRoomThumb(room);
 }
 
+function tr(obj, fallback = '') {
+    if (!obj) return fallback;
+    if (typeof obj === 'string') return obj;
+    const locale = isVi.value ? 'vi' : 'en';
+    return obj[locale] || obj['vi'] || fallback;
+}
+
 function getRoomName(room) {
-    return isVi.value ? room.name_vi : room.name_en;
+    return tr(room.name);
 }
 
 function getPropertyName(room) {
     if (!room.property_type) return '';
-    return isVi.value ? room.property_type.name_vi : room.property_type.name_en;
+    return tr(room.property_type.name);
 }
 
 function getBuildingName(room) {
     if (!room.building) return '';
-    return isVi.value ? room.building.name_vi : room.building.name_en;
+    return tr(room.building.name);
 }
 
 const filteredRoomTypes = computed(() => {
@@ -134,7 +141,7 @@ const filteredRoomTypes = computed(() => {
                                     class="px-4 py-2 rounded-full text-sm font-medium transition-all"
                                     :class="form.property_type == pt.id ? 'bg-navy-500 text-white' : 'bg-navy-50 text-navy-600 hover:bg-navy-100'"
                                 >
-                                    {{ isVi ? pt.name_vi : pt.name_en }}
+                                    {{ tr(pt.name) }}
                                 </button>
                             </div>
                         </div>
@@ -152,7 +159,7 @@ const filteredRoomTypes = computed(() => {
                                     class="px-3 py-1.5 rounded-full text-xs font-medium transition-all whitespace-nowrap"
                                     :class="form.room_type == rt.id ? 'bg-gold-500 text-white' : 'bg-gold-50 text-gold-700 hover:bg-gold-100'"
                                 >
-                                    {{ isVi ? rt.name_vi : rt.name_en }}
+                                    {{ tr(rt.name) }}
                                 </button>
                             </div>
                         </div>
@@ -170,7 +177,7 @@ const filteredRoomTypes = computed(() => {
                                     class="px-3 py-1.5 rounded-full text-xs font-medium transition-all"
                                     :class="form.view_type == vt.id ? 'bg-sea-500 text-white' : 'bg-sea-50 text-sea-600 hover:bg-sea-100'"
                                 >
-                                    {{ isVi ? vt.name_vi : vt.name_en }}
+                                    {{ tr(vt.name) }}
                                 </button>
                             </div>
                         </div>

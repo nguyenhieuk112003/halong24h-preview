@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\ReviewController;
 use App\Http\Controllers\Admin\MessageController;
 use App\Http\Controllers\Admin\SettingController;
+use App\Http\Controllers\Admin\TranslateController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')->middleware(['web', 'auth', 'admin'])->name('admin.')->group(function () {
@@ -61,4 +62,8 @@ Route::prefix('admin')->middleware(['web', 'auth', 'admin'])->name('admin.')->gr
     // Settings
     Route::get('settings', [SettingController::class, 'index'])->name('settings.index');
     Route::put('settings', [SettingController::class, 'update'])->name('settings.update');
+
+    // Translation
+    Route::post('translate', [TranslateController::class, 'translate'])->name('translate');
+    Route::post('translate/batch', [TranslateController::class, 'translateBatch'])->name('translate.batch');
 });

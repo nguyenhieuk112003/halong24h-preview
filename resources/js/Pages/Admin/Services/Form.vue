@@ -1,7 +1,10 @@
 <script setup>
-import { computed } from 'vue';
+import { ref, computed } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
+import { useTranslate } from '@/Composables/useTranslate';
+
+const { translating, translateFields } = useTranslate();
 
 const props = defineProps({
     service: { type: Object, default: null },
@@ -9,20 +12,30 @@ const props = defineProps({
 
 const isEdit = computed(() => !!props.service);
 
+const locales = [
+    { key: 'vi', label: 'Tiếng Việt', flag: 'VI' },
+    { key: 'en', label: 'English', flag: 'EN' },
+];
+const activeLang = ref('vi');
+
+// Helper: extract translation object from service prop
+function tr(field, fallback = '') {
+    const val = props.service?.[field];
+    if (!val) return { vi: fallback, en: fallback };
+    if (typeof val === 'object') return { vi: val.vi || fallback, en: val.en || fallback };
+    return { vi: val, en: fallback };
+}
+
 const form = useForm({
-    name_vi: props.service?.name_vi || '',
-    name_en: props.service?.name_en || '',
+    name: tr('name'),
     slug: props.service?.slug || '',
-    desc_vi: props.service?.desc_vi || '',
-    desc_en: props.service?.desc_en || '',
+    desc: tr('desc'),
+    highlights: { vi: props.service?.highlights?.vi || '', en: props.service?.highlights?.en || '' },
+    category: tr('category'),
     price_adult: props.service?.price_adult || '',
     price_child: props.service?.price_child || '',
     image: props.service?.image || '',
     icon: props.service?.icon || '',
-    highlights_vi: props.service?.highlights_vi || '',
-    highlights_en: props.service?.highlights_en || '',
-    category_vi: props.service?.category_vi || '',
-    category_en: props.service?.category_en || '',
     rating: props.service?.rating || '',
     review_count: props.service?.review_count || 0,
     is_combo: props.service?.is_combo ?? false,
@@ -52,7 +65,7 @@ function submit() {
                     <span class="text-navy-600">{{ isEdit ? 'Sửa' : 'Thêm mới' }}</span>
                 </div>
                 <h1 class="text-2xl font-display font-bold text-navy-700">
-                    {{ isEdit ? `Sửa: ${service.name_vi}` : 'Thêm dịch vụ mới' }}
+                    {{ isEdit ? `Sửa: ${service.name?.vi || service.name}` : 'Thêm dịch vụ mới' }}
                 </h1>
             </div>
         </div>
@@ -64,16 +77,6 @@ function submit() {
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
-                        <label class="block text-sm font-medium text-navy-600 mb-1">Tên dịch vụ (Tiếng Việt) <span class="text-red-500">*</span></label>
-                        <input v-model="form.name_vi" type="text" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
-                        <p v-if="form.errors.name_vi" class="mt-1 text-xs text-red-500">{{ form.errors.name_vi }}</p>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-navy-600 mb-1">Tên dịch vụ (English)</label>
-                        <input v-model="form.name_en" type="text" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
-                        <p v-if="form.errors.name_en" class="mt-1 text-xs text-red-500">{{ form.errors.name_en }}</p>
-                    </div>
-                    <div>
                         <label class="block text-sm font-medium text-navy-600 mb-1">Slug</label>
                         <input v-model="form.slug" type="text" placeholder="tu-dong-tao-neu-de-trong" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
                         <p v-if="form.errors.slug" class="mt-1 text-xs text-red-500">{{ form.errors.slug }}</p>
@@ -82,16 +85,6 @@ function submit() {
                         <label class="block text-sm font-medium text-navy-600 mb-1">Icon (emoji)</label>
                         <input v-model="form.icon" type="text" placeholder="🚢" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
                         <p v-if="form.errors.icon" class="mt-1 text-xs text-red-500">{{ form.errors.icon }}</p>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-navy-600 mb-1">Danh mục (Tiếng Việt)</label>
-                        <input v-model="form.category_vi" type="text" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
-                        <p v-if="form.errors.category_vi" class="mt-1 text-xs text-red-500">{{ form.errors.category_vi }}</p>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-navy-600 mb-1">Danh mục (English)</label>
-                        <input v-model="form.category_en" type="text" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
-                        <p v-if="form.errors.category_en" class="mt-1 text-xs text-red-500">{{ form.errors.category_en }}</p>
                     </div>
                 </div>
             </div>
@@ -114,32 +107,63 @@ function submit() {
                 </div>
             </div>
 
-            <!-- Description -->
+            <!-- Multilingual Content (Language Tabs) -->
             <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
-                <h3 class="text-lg font-display font-bold text-navy-700 mb-6">Mô tả</h3>
+                <h3 class="text-lg font-display font-bold text-navy-700 mb-6">Nội dung đa ngôn ngữ</h3>
 
-                <div class="space-y-6">
-                    <div>
-                        <label class="block text-sm font-medium text-navy-600 mb-1">Mô tả (Tiếng Việt)</label>
-                        <textarea v-model="form.desc_vi" rows="4" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500"></textarea>
-                        <p v-if="form.errors.desc_vi" class="mt-1 text-xs text-red-500">{{ form.errors.desc_vi }}</p>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-navy-600 mb-1">Mô tả (English)</label>
-                        <textarea v-model="form.desc_en" rows="4" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500"></textarea>
-                        <p v-if="form.errors.desc_en" class="mt-1 text-xs text-red-500">{{ form.errors.desc_en }}</p>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-navy-600 mb-1">Điểm nổi bật (Tiếng Việt)</label>
-                        <textarea v-model="form.highlights_vi" rows="3" placeholder="Mỗi dòng một điểm nổi bật" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500"></textarea>
-                        <p v-if="form.errors.highlights_vi" class="mt-1 text-xs text-red-500">{{ form.errors.highlights_vi }}</p>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-navy-600 mb-1">Điểm nổi bật (English)</label>
-                        <textarea v-model="form.highlights_en" rows="3" placeholder="One highlight per line" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500"></textarea>
-                        <p v-if="form.errors.highlights_en" class="mt-1 text-xs text-red-500">{{ form.errors.highlights_en }}</p>
-                    </div>
+                <!-- Language Tabs -->
+                <div class="flex gap-1 mb-6 border-b border-navy-100">
+                    <button
+                        v-for="locale in locales"
+                        :key="locale.key"
+                        type="button"
+                        @click="activeLang = locale.key"
+                        class="px-4 py-2.5 text-sm font-medium rounded-t-lg transition-colors -mb-px border-b-2"
+                        :class="activeLang === locale.key
+                            ? 'border-gold-500 text-gold-600 bg-gold-50/50'
+                            : 'border-transparent text-navy-400 hover:text-navy-600'"
+                    >
+                        <span class="mr-1.5 text-xs font-bold">{{ locale.flag }}</span>
+                        {{ locale.label }}
+                    </button>
+                    <button
+                        v-if="activeLang !== 'vi'"
+                        type="button"
+                        @click="translateFields(form, ['name', 'category', 'desc', 'highlights'], 'vi', activeLang)"
+                        :disabled="translating"
+                        class="ml-auto px-3 py-1.5 text-xs font-medium rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 transition-colors disabled:opacity-50 inline-flex items-center gap-1.5"
+                    >
+                        <svg v-if="translating" class="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
+                        <svg v-else class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"/></svg>
+                        {{ translating ? 'Đang dịch...' : 'Dịch tự động từ TV' }}
+                    </button>
                 </div>
+
+                <!-- Tab Content -->
+                <template v-for="locale in locales" :key="locale.key">
+                    <div v-show="activeLang === locale.key" class="space-y-6">
+                        <div>
+                            <label class="block text-sm font-medium text-navy-600 mb-1">Tên dịch vụ ({{ locale.label }})</label>
+                            <input v-model="form.name[locale.key]" type="text" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
+                            <p v-if="form.errors[`name.${locale.key}`]" class="mt-1 text-xs text-red-500">{{ form.errors[`name.${locale.key}`] }}</p>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-navy-600 mb-1">Danh mục ({{ locale.label }})</label>
+                            <input v-model="form.category[locale.key]" type="text" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
+                            <p v-if="form.errors[`category.${locale.key}`]" class="mt-1 text-xs text-red-500">{{ form.errors[`category.${locale.key}`] }}</p>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-navy-600 mb-1">Mô tả ({{ locale.label }})</label>
+                            <textarea v-model="form.desc[locale.key]" rows="4" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500"></textarea>
+                            <p v-if="form.errors[`desc.${locale.key}`]" class="mt-1 text-xs text-red-500">{{ form.errors[`desc.${locale.key}`] }}</p>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-navy-600 mb-1">Điểm nổi bật ({{ locale.label }})</label>
+                            <textarea v-model="form.highlights[locale.key]" rows="3" :placeholder="locale.key === 'vi' ? 'Mỗi dòng một điểm nổi bật' : 'One highlight per line'" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500"></textarea>
+                            <p v-if="form.errors[`highlights.${locale.key}`]" class="mt-1 text-xs text-red-500">{{ form.errors[`highlights.${locale.key}`] }}</p>
+                        </div>
+                    </div>
+                </template>
             </div>
 
             <!-- Image & Rating -->

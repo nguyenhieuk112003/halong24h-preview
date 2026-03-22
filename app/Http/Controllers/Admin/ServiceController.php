@@ -14,11 +14,11 @@ class ServiceController extends Controller
     public function index(Request $request)
     {
         $services = TouristService::query()
-            ->when($request->search, fn($q, $s) => $q->where('name_vi', 'like', "%{$s}%")->orWhere('name_en', 'like', "%{$s}%"))
-            ->when($request->category, fn($q, $v) => $q->where('category_vi', $v))
+            ->when($request->search, fn($q, $s) => $q->where('name', 'like', "%{$s}%"))
+            ->when($request->category, fn($q, $v) => $q->where('category', 'like', "%{$v}%"))
             ->when($request->status !== null && $request->status !== '', fn($q) => $q->where('is_active', $request->status))
             ->orderBy('sort_order')
-            ->paginate(10)
+            ->paginate(5)
             ->withQueryString();
 
         return Inertia::render('Admin/Services/Index', [

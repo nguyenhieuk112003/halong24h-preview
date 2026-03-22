@@ -2,6 +2,9 @@
 import { ref, watch } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
+import { usePrice } from '@/Composables/usePrice';
+
+const { formatPrice } = usePrice();
 
 const props = defineProps({
     rooms: Object,
@@ -43,15 +46,11 @@ function toggleStatus(room) {
 }
 
 function deleteRoom(room) {
-    if (confirm(`Xoá phòng "${room.name_vi}"? Hành động này không thể hoàn tác.`)) {
+    if (confirm(`Xoá phòng "${room.name?.vi || room.name}"? Hành động này không thể hoàn tác.`)) {
         router.delete(`/admin/rooms/${room.slug}`, { preserveScroll: true });
     }
 }
 
-function formatPrice(price) {
-    if (!price) return '0đ';
-    return new Intl.NumberFormat('vi-VN').format(price) + 'đ';
-}
 </script>
 
 <template>
@@ -99,7 +98,7 @@ function formatPrice(price) {
                         @click="propertyType = propertyType === String(pt.id) ? '' : String(pt.id)"
                         class="px-3 py-1.5 rounded-full text-xs font-medium transition-all"
                         :class="propertyType === String(pt.id) ? 'bg-gold-500 text-white shadow-sm' : 'bg-navy-50 text-navy-500 hover:bg-navy-100'"
-                    >{{ pt.name_vi }}</button>
+                    >{{ pt.name?.vi || pt.name }}</button>
                 </div>
 
                 <div class="h-6 w-px bg-navy-200 hidden sm:block"></div>
@@ -153,7 +152,7 @@ function formatPrice(price) {
                                 <img
                                     v-if="room.images && room.images.length"
                                     :src="(room.images.find(i => i.is_thumb) || room.images[0]).image"
-                                    :alt="room.name_vi"
+                                    :alt="room.name?.vi || room.name"
                                     class="w-16 h-12 rounded-lg object-cover"
                                 />
                                 <div v-else class="w-16 h-12 rounded-lg bg-navy-100 flex items-center justify-center">
@@ -161,11 +160,11 @@ function formatPrice(price) {
                                 </div>
                             </td>
                             <td class="px-6 py-4">
-                                <div class="font-semibold text-navy-700">{{ room.name_vi }}</div>
-                                <div class="text-xs text-navy-400 mt-0.5">{{ room.name_en }}</div>
+                                <div class="font-semibold text-navy-700">{{ room.name?.vi || room.name }}</div>
+                                <div class="text-xs text-navy-400 mt-0.5">{{ room.name?.en }}</div>
                             </td>
-                            <td class="px-6 py-4 text-navy-500">{{ room.building?.name_vi || '—' }}</td>
-                            <td class="px-6 py-4 text-navy-500">{{ room.property_type?.name_vi || '—' }}</td>
+                            <td class="px-6 py-4 text-navy-500">{{ room.building?.name?.vi || room.building?.name || '—' }}</td>
+                            <td class="px-6 py-4 text-navy-500">{{ room.property_type?.name?.vi || room.property_type?.name || '—' }}</td>
                             <td class="px-6 py-4 font-semibold text-navy-700">{{ formatPrice(room.price) }}</td>
                             <td class="px-6 py-4 text-center">
                                 <button @click="toggleStatus(room)" class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors" :class="room.status ? 'bg-green-500' : 'bg-navy-200'">

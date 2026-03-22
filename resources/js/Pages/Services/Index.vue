@@ -15,22 +15,35 @@ const props = defineProps({
 const regularServices = computed(() => props.services.filter(s => !s.is_combo));
 const comboServices = computed(() => props.services.filter(s => s.is_combo));
 
+function tr(obj, fallback = '') {
+    if (!obj) return fallback;
+    if (typeof obj === 'string') return obj;
+    const locale = isVi.value ? 'vi' : 'en';
+    return obj[locale] || obj['vi'] || fallback;
+}
+
 function getName(s) {
-    return isVi.value ? (s.name_vi || s.name) : (s.name_en || s.name);
+    return tr(s.name);
 }
 
 function getDesc(s) {
-    return isVi.value ? (s.desc_vi || s.description_vi || '') : (s.desc_en || s.description_en || '');
+    return tr(s.desc);
 }
 
 function getHighlights(s) {
-    const raw = isVi.value ? s.highlights_vi : s.highlights_en;
+    const raw = s.highlights;
     if (!raw) return [];
-    return typeof raw === 'string' ? JSON.parse(raw) : raw;
+    const locale = isVi.value ? 'vi' : 'en';
+    const items = typeof raw === 'object' ? (raw[locale] || raw['vi']) : raw;
+    if (!items) return [];
+    if (typeof items === 'string') {
+        try { return JSON.parse(items); } catch { return []; }
+    }
+    return Array.isArray(items) ? items : [];
 }
 
 function getCategory(s) {
-    return isVi.value ? (s.category_vi || '') : (s.category_en || '');
+    return tr(s.category);
 }
 
 function renderStars(rating) {

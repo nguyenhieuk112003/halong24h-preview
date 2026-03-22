@@ -46,28 +46,35 @@ function nextImage() {
     selectedImageIndex.value = (selectedImageIndex.value + 1) % images.value.length;
 }
 
+function tr(obj, fallback = '') {
+    if (!obj) return fallback;
+    if (typeof obj === 'string') return obj;
+    const locale = isVi.value ? 'vi' : 'en';
+    return obj[locale] || obj['vi'] || fallback;
+}
+
 function getRoomName(r) {
-    return isVi.value ? r.name_vi : r.name_en;
+    return tr(r.name);
 }
 
 function getBuildingName(r) {
     if (!r.building) return '';
-    return isVi.value ? r.building.name_vi : r.building.name_en;
+    return tr(r.building.name);
 }
 
 function getPropertyName(r) {
     if (!r.property_type) return '';
-    return isVi.value ? r.property_type.name_vi : r.property_type.name_en;
+    return tr(r.property_type.name);
 }
 
 function getRoomTypeName(r) {
     if (!r.room_type) return '';
-    return isVi.value ? r.room_type.name_vi : r.room_type.name_en;
+    return tr(r.room_type.name);
 }
 
 function getViewName(r) {
     if (!r.view_type) return '';
-    return isVi.value ? r.view_type.name_vi : r.view_type.name_en;
+    return tr(r.view_type.name);
 }
 
 function getThumb(r) {
@@ -87,7 +94,7 @@ const groupedFacilities = computed(() => {
     const facilities = room.value.facilities || [];
     const groups = {};
     facilities.forEach(f => {
-        const cat = isVi.value ? (f.category_vi || f.category || 'Khác') : (f.category_en || f.category || 'Other');
+        const cat = tr(f.category, isVi.value ? 'Khác' : 'Other');
         if (!groups[cat]) groups[cat] = [];
         groups[cat].push(f);
     });
@@ -98,7 +105,7 @@ const groupedFacilities = computed(() => {
 <template>
     <Head>
         <title>{{ getRoomName(room) }} - HaLong24h</title>
-        <meta name="description" :content="isVi ? room.description_vi : room.description_en" />
+        <meta name="description" :content="tr(room.description)" />
     </Head>
 
     <GuestLayout>
@@ -260,7 +267,7 @@ const groupedFacilities = computed(() => {
                             <span class="w-8 h-0.5 bg-gold-500"></span>
                             {{ t('description') }}
                         </h2>
-                        <div class="prose prose-navy max-w-none text-navy-500 leading-relaxed whitespace-pre-line">{{ isVi ? room.description_vi : room.description_en }}</div>
+                        <div class="prose prose-navy max-w-none text-navy-500 leading-relaxed whitespace-pre-line">{{ tr(room.description) }}</div>
                     </div>
 
                     <!-- Bedroom Layouts -->
@@ -280,13 +287,13 @@ const groupedFacilities = computed(() => {
                                         <span class="font-display font-bold text-gold-600">{{ index + 1 }}</span>
                                     </div>
                                     <h3 class="font-display font-bold text-navy-600">
-                                        {{ isVi ? (layout.name_vi || layout.name) : (layout.name_en || layout.name) }}
+                                        {{ tr(layout.name) }}
                                     </h3>
                                 </div>
                                 <div class="text-sm text-navy-400 space-y-1">
                                     <p v-if="layout.bed_type">
                                         <span class="font-semibold text-navy-500">{{ t('bed_type') }}:</span>
-                                        {{ isVi ? layout.bed_type_vi : layout.bed_type_en || layout.bed_type }}
+                                        {{ tr(layout.bed_type) }}
                                     </p>
                                     <p v-if="layout.bed_count">
                                         <span class="font-semibold text-navy-500">{{ t('bed_count') }}:</span>
@@ -316,7 +323,7 @@ const groupedFacilities = computed(() => {
                                     class="flex items-center gap-2 text-sm text-navy-500"
                                 >
                                     <svg class="w-4 h-4 text-gold-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                                    {{ isVi ? facility.name_vi : facility.name_en }}
+                                    {{ tr(facility.name) }}
                                 </div>
                             </div>
                         </div>
@@ -335,7 +342,7 @@ const groupedFacilities = computed(() => {
                                 class="flex items-center gap-2 text-sm text-navy-500"
                             >
                                 <svg class="w-4 h-4 text-sea-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                                {{ isVi ? feature.name_vi : feature.name_en }}
+                                {{ tr(feature.name) }}
                             </div>
                         </div>
                     </div>
@@ -353,9 +360,9 @@ const groupedFacilities = computed(() => {
                                 class="flex items-center justify-between bg-cream-50 rounded-xl p-4"
                             >
                                 <div>
-                                    <h4 class="font-semibold text-navy-600">{{ isVi ? service.name_vi : service.name_en }}</h4>
-                                    <p v-if="service.description_vi || service.description_en" class="text-sm text-navy-400 mt-1">
-                                        {{ isVi ? service.description_vi : service.description_en }}
+                                    <h4 class="font-semibold text-navy-600">{{ tr(service.name) }}</h4>
+                                    <p v-if="tr(service.description)" class="text-sm text-navy-400 mt-1">
+                                        {{ tr(service.description) }}
                                     </p>
                                 </div>
                                 <span class="text-gold-600 font-bold whitespace-nowrap ml-4">{{ formatPrice(service.price) }}</span>

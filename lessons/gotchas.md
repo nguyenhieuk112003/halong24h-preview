@@ -103,6 +103,16 @@
 - **Hau qua:** Khong nhat quan voi Components/, Layouts/, Pages/
 - **Quy tac:** Folder trong resources/js/ phai PascalCase: `Composables/`
 
+### 17. Da ngon ngu dung Spatie Translatable — KHONG dung cot _vi/_en nua
+- **Van de:** Truoc day moi truong text co 2 cot rieng (name_vi, name_en). Them ngon ngu moi phai them cot + sua code khap noi
+- **Hau qua:** Khong mo rong duoc, code bi lap lai
+- **Quy tac:** Dung `spatie/laravel-translatable` voi JSON column. Model khai bao `public array $translatable = ['name', 'desc']`. Form gui data dang `name: { vi: '...', en: '...' }`. Validation dung `'name.vi' => 'required'`. Vue truy cap `item.name?.vi`. Them ngon ngu moi chi can them key trong JSON, khong can migration
+
+### 18. Spatie Translatable + Spatie Sluggable
+- **Van de:** `generateSlugsFrom('name_vi')` khong con hop le khi cot name_vi da xoa
+- **Hau qua:** Slug khong duoc tao tu dong
+- **Quy tac:** Dung `generateSlugsFrom(fn($model) => $model->getTranslation('name', 'vi'))` de luon tao slug tu ban dich tieng Viet
+
 ---
 
 ## Template them gotcha moi

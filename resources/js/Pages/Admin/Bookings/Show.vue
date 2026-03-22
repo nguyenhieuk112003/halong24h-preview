@@ -2,17 +2,15 @@
 import { ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
+import { usePrice } from '@/Composables/usePrice';
+
+const { formatPrice } = usePrice();
 
 const props = defineProps({
     booking: Object,
 });
 
 const showCancelConfirm = ref(false);
-
-function formatPrice(price) {
-    if (!price) return '0đ';
-    return new Intl.NumberFormat('vi-VN').format(price) + 'đ';
-}
 
 const statusMap = {
     pending: { label: 'Chờ xử lý', class: 'bg-yellow-100 text-yellow-700' },
@@ -106,8 +104,8 @@ const paymentStatusMap = {
                             class="w-24 h-18 rounded-lg object-cover flex-shrink-0"
                         />
                         <div class="flex-1">
-                            <h4 class="font-semibold text-navy-700">{{ booking.room?.name_vi }}</h4>
-                            <p class="text-sm text-navy-400 mt-1">{{ booking.room?.property_type?.name_vi }}</p>
+                            <h4 class="font-semibold text-navy-700">{{ booking.room?.name?.vi || booking.room?.name }}</h4>
+                            <p class="text-sm text-navy-400 mt-1">{{ booking.room?.property_type?.name?.vi || booking.room?.property_type?.name }}</p>
                         </div>
                     </div>
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-4 pt-4 border-t border-navy-100">

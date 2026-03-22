@@ -1,4 +1,5 @@
 <script setup>
+import { ref, watch } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import { usePrice } from '@/Composables/usePrice';
@@ -7,7 +8,30 @@ const { formatPrice } = usePrice();
 
 const props = defineProps({
     cruises: Object,
+    filters: {
+        type: Object,
+        default: () => ({ search: '', status: '' }),
+    },
 });
+
+const search = ref(props.filters.search || '');
+const status = ref(props.filters.status || '');
+
+let debounceTimer = null;
+
+function applyFilters() {
+    router.get('/admin/cruises', {
+        search: search.value || undefined,
+        status: status.value !== '' ? status.value : undefined,
+    }, { preserveState: true, replace: true });
+}
+
+watch(search, () => {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(applyFilters, 400);
+});
+
+watch(status, applyFilters);
 
 function deleteCruise(cruise) {
     if (confirm(`Xoá du thuyền "${cruise.name}"? Hành động này không thể hoàn tác.`)) {
@@ -20,7 +44,8 @@ function toggleStatus(cruise) {
 }
 
 function renderStars(count) {
-    return '★'.repeat(count || 0) + '☆'.repeat(5 - (count || 0));
+    const n = count || 0;
+    return '★'.repeat(n) + '☆'.repeat(Math.max(0, 10 - n));
 }
 </script>
 
@@ -32,12 +57,27 @@ function renderStars(count) {
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-8 gap-4">
             <div>
                 <h1 class="text-2xl font-display font-bold text-navy-700">Quản lý du thuyền</h1>
-                <p class="text-navy-400 text-sm mt-1">{{ cruises.total || cruises.data?.length || 0 }} du thuyền</p>
+                <p class="text-navy-400 text-sm mt-1">{{ cruises.total || 0 }} du thuyền</p>
             </div>
             <Link href="/admin/cruises/create" class="btn-gold inline-flex items-center gap-2 px-5 py-2.5 rounded-lg font-semibold text-sm transition-all">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                 Thêm du thuyền
             </Link>
+        </div>
+
+        <!-- Search & Filter -->
+        <div class="bg-white rounded-xl shadow-sm p-4 mb-6">
+            <div class="flex flex-col sm:flex-row gap-3">
+                <div class="flex-1">
+                    <input v-model="search" type="text" placeholder="Tìm theo tên du thuyền..."
+                        class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
+                </div>
+                <select v-model="status" class="px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500">
+                    <option value="">Tất cả trạng thái</option>
+                    <option value="1">Hoạt động</option>
+                    <option value="0">Ẩn</option>
+                </select>
+            </div>
         </div>
 
         <!-- Table -->
@@ -49,7 +89,7 @@ function renderStars(count) {
                             <th class="px-6 py-3 text-left text-xs font-semibold text-navy-500 uppercase">Ảnh</th>
                             <th class="px-6 py-3 text-left text-xs font-semibold text-navy-500 uppercase">Tên du thuyền</th>
                             <th class="px-6 py-3 text-left text-xs font-semibold text-navy-500 uppercase">Hạng sao</th>
-                            <th class="px-6 py-3 text-left text-xs font-semibold text-navy-500 uppercase">Khoảng giá</th>
+                            <th class="px-6 py-3 text-left text-xs font-semibold text-navy-500 uppercase">Giá từ</th>
                             <th class="px-6 py-3 text-center text-xs font-semibold text-navy-500 uppercase">Cabin</th>
                             <th class="px-6 py-3 text-center text-xs font-semibold text-navy-500 uppercase">Trạng thái</th>
                             <th class="px-6 py-3 text-right text-xs font-semibold text-navy-500 uppercase">Thao tác</th>
@@ -58,12 +98,7 @@ function renderStars(count) {
                     <tbody class="divide-y divide-navy-50">
                         <tr v-for="cruise in cruises.data" :key="cruise.id" class="hover:bg-navy-50/50 transition-colors">
                             <td class="px-6 py-4">
-                                <img
-                                    v-if="cruise.image"
-                                    :src="cruise.image"
-                                    :alt="cruise.name"
-                                    class="w-16 h-12 rounded-lg object-cover"
-                                />
+                                <img v-if="cruise.image" :src="cruise.image" :alt="cruise.name" class="w-16 h-12 rounded-lg object-cover" />
                                 <div v-else class="w-16 h-12 rounded-lg bg-navy-100 flex items-center justify-center">
                                     <svg class="w-6 h-6 text-navy-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                                 </div>
@@ -73,13 +108,11 @@ function renderStars(count) {
                                 <div class="text-xs text-navy-400 mt-0.5">{{ cruise.slug }}</div>
                             </td>
                             <td class="px-6 py-4">
-                                <span class="text-gold-500 tracking-wide">{{ renderStars(cruise.star_class) }}</span>
+                                <span class="text-gold-500 text-xs tracking-wide">{{ renderStars(cruise.star_class) }}</span>
                             </td>
                             <td class="px-6 py-4 text-navy-700 font-medium">
                                 <span v-if="cruise.price_from">{{ formatPrice(cruise.price_from) }}</span>
-                                <span v-if="cruise.price_from && cruise.price_to"> – </span>
-                                <span v-if="cruise.price_to">{{ formatPrice(cruise.price_to) }}</span>
-                                <span v-if="!cruise.price_from && !cruise.price_to" class="text-navy-400">—</span>
+                                <span v-else class="text-navy-400">—</span>
                             </td>
                             <td class="px-6 py-4 text-center">
                                 <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-navy-100 text-navy-600 text-xs font-bold">

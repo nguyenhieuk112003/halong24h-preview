@@ -9,17 +9,20 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Spatie\Sluggable\HasSlug;
 use Spatie\Sluggable\SlugOptions;
+use Spatie\Translatable\HasTranslations;
 
 class Room extends Model
 {
-    use SoftDeletes, HasSlug;
+    use SoftDeletes, HasSlug, HasTranslations;
 
     protected $guarded = [];
+
+    public array $translatable = ['name', 'description'];
 
     public function getSlugOptions(): SlugOptions
     {
         return SlugOptions::create()
-            ->generateSlugsFrom('name_vi')
+            ->generateSlugsFrom(fn ($model) => $model->getTranslation('name', 'vi'))
             ->saveSlugsTo('slug');
     }
 
@@ -96,17 +99,4 @@ class Room extends Model
             ->withPivot('price_override_min', 'price_override_max', 'note');
     }
 
-    // ── Accessors ──
-
-    public function getLocalizedNameAttribute(): string
-    {
-        $locale = app()->getLocale();
-        return $this->{"name_{$locale}"} ?? $this->name_vi;
-    }
-
-    public function getLocalizedDescriptionAttribute(): string
-    {
-        $locale = app()->getLocale();
-        return $this->{"description_{$locale}"} ?? $this->description_vi;
-    }
 }

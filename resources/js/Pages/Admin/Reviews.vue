@@ -1,10 +1,34 @@
 <script setup>
+import { ref, watch } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 
 const props = defineProps({
     reviews: Object,
+    filters: {
+        type: Object,
+        default: () => ({ search: '', status: '' }),
+    },
 });
+
+const search = ref(props.filters.search || '');
+const status = ref(props.filters.status || '');
+
+let debounceTimer = null;
+
+function applyFilters() {
+    router.get('/admin/reviews', {
+        search: search.value || undefined,
+        status: status.value || undefined,
+    }, { preserveState: true, replace: true });
+}
+
+watch(search, () => {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(applyFilters, 400);
+});
+
+watch(status, applyFilters);
 
 function approveReview(review) {
     router.patch(`/admin/reviews/${review.id}/approve`, {}, { preserveScroll: true });
@@ -41,6 +65,21 @@ function formatDate(date) {
             <p class="text-navy-400 text-sm mt-1">{{ reviews.total }} đánh giá</p>
         </div>
 
+        <!-- Search & Filter -->
+        <div class="bg-white rounded-xl shadow-sm p-4 mb-6">
+            <div class="flex flex-col sm:flex-row gap-3">
+                <div class="flex-1">
+                    <input v-model="search" type="text" placeholder="Tìm theo tên khách..."
+                        class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
+                </div>
+                <select v-model="status" class="px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500">
+                    <option value="">Tất cả</option>
+                    <option value="unseen">Chờ duyệt</option>
+                    <option value="seen">Đã duyệt</option>
+                </select>
+            </div>
+        </div>
+
         <!-- Table -->
         <div class="bg-white rounded-xl shadow-sm overflow-hidden">
             <div class="overflow-x-auto">
@@ -58,7 +97,7 @@ function formatDate(date) {
                     </thead>
                     <tbody class="divide-y divide-navy-50">
                         <tr v-for="review in reviews.data" :key="review.id" class="hover:bg-navy-50/50 transition-colors">
-                            <td class="px-6 py-4 text-navy-700 font-medium">{{ review.room?.name_vi || '—' }}</td>
+                            <td class="px-6 py-4 text-navy-700 font-medium">{{ review.room?.name?.vi || review.room?.name || '—' }}</td>
                             <td class="px-6 py-4">
                                 <div class="font-medium text-navy-700">{{ review.user?.name || review.guest_name || '—' }}</div>
                             </td>

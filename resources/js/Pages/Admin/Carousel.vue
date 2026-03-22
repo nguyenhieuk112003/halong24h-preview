@@ -2,19 +2,26 @@
 import { ref } from 'vue';
 import { Head, useForm, router } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
+import { useTranslate } from '@/Composables/useTranslate';
+
+const { translating, translateFields } = useTranslate();
 
 const props = defineProps({
     carousels: { type: Array, default: () => [] },
 });
 
+const locales = [
+    { key: 'vi', label: 'Tiếng Việt', flag: 'VI' },
+    { key: 'en', label: 'English', flag: 'EN' },
+];
+const activeLang = ref('vi');
+
 const showModal = ref(false);
 const editingItem = ref(null);
 
 const form = useForm({
-    title_vi: '',
-    title_en: '',
-    subtitle_vi: '',
-    subtitle_en: '',
+    title: { vi: '', en: '' },
+    subtitle: { vi: '', en: '' },
     image: '',
     link: '',
     sort_order: 0,
@@ -31,10 +38,8 @@ function openCreate() {
 
 function openEdit(item) {
     editingItem.value = item;
-    form.title_vi = item.title_vi || '';
-    form.title_en = item.title_en || '';
-    form.subtitle_vi = item.subtitle_vi || '';
-    form.subtitle_en = item.subtitle_en || '';
+    form.title = { vi: item.title?.vi || '', en: item.title?.en || '' };
+    form.subtitle = { vi: item.subtitle?.vi || '', en: item.subtitle?.en || '' };
     form.image = item.image || '';
     form.link = item.link || '';
     form.sort_order = item.sort_order ?? 0;
@@ -56,7 +61,7 @@ function submitForm() {
 }
 
 function deleteItem(item) {
-    if (confirm(`Xoá carousel "${item.title_vi || 'Untitled'}"?`)) {
+    if (confirm(`Xoá carousel "${item.title?.vi || 'Untitled'}"?`)) {
         router.delete(`/admin/carousels/${item.id}`, { preserveScroll: true });
     }
 }
@@ -133,8 +138,8 @@ function moveDown(index) {
                                     <svg class="w-6 h-6 text-navy-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                                 </div>
                             </td>
-                            <td class="px-6 py-4 font-semibold text-navy-700">{{ item.title_vi || '—' }}</td>
-                            <td class="px-6 py-4 text-navy-500">{{ item.subtitle_vi || '—' }}</td>
+                            <td class="px-6 py-4 font-semibold text-navy-700">{{ item.title?.vi || '—' }}</td>
+                            <td class="px-6 py-4 text-navy-500">{{ item.subtitle?.vi || '—' }}</td>
                             <td class="px-6 py-4 text-center">
                                 <span
                                     class="px-2.5 py-1 rounded-full text-xs font-semibold"
@@ -171,22 +176,47 @@ function moveDown(index) {
                 </h3>
 
                 <form @submit.prevent="submitForm" class="space-y-4">
-                    <div>
-                        <label class="block text-sm font-medium text-navy-600 mb-1">Tiêu đề (Tiếng Việt)</label>
-                        <input v-model="form.title_vi" type="text" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
+                    <!-- Language Tabs -->
+                    <div class="flex gap-1 mb-2 border-b border-navy-100">
+                        <button
+                            v-for="locale in locales"
+                            :key="locale.key"
+                            type="button"
+                            @click="activeLang = locale.key"
+                            class="px-4 py-2 text-sm font-medium rounded-t-lg transition-colors -mb-px border-b-2"
+                            :class="activeLang === locale.key
+                                ? 'border-gold-500 text-gold-600 bg-gold-50/50'
+                                : 'border-transparent text-navy-400 hover:text-navy-600'"
+                        >
+                            <span class="mr-1.5 text-xs font-bold">{{ locale.flag }}</span>
+                            {{ locale.label }}
+                        </button>
+                        <button
+                            v-if="activeLang !== 'vi'"
+                            type="button"
+                            @click="translateFields(form, ['title', 'subtitle'], 'vi', activeLang)"
+                            :disabled="translating"
+                            class="ml-auto px-3 py-1.5 text-xs font-medium rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 transition-colors disabled:opacity-50 inline-flex items-center gap-1.5"
+                        >
+                            <svg v-if="translating" class="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
+                            <svg v-else class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"/></svg>
+                            {{ translating ? 'Đang dịch...' : 'Dịch tự động từ TV' }}
+                        </button>
                     </div>
-                    <div>
-                        <label class="block text-sm font-medium text-navy-600 mb-1">Tiêu đề (English)</label>
-                        <input v-model="form.title_en" type="text" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-navy-600 mb-1">Phụ đề (Tiếng Việt)</label>
-                        <input v-model="form.subtitle_vi" type="text" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-navy-600 mb-1">Phụ đề (English)</label>
-                        <input v-model="form.subtitle_en" type="text" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
-                    </div>
+                    <template v-for="locale in locales" :key="locale.key">
+                        <div v-show="activeLang === locale.key" class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-navy-600 mb-1">Tiêu đề ({{ locale.label }})</label>
+                                <input v-model="form.title[locale.key]" type="text" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
+                                <p v-if="form.errors[`title.${locale.key}`]" class="mt-1 text-xs text-red-500">{{ form.errors[`title.${locale.key}`] }}</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-navy-600 mb-1">Phụ đề ({{ locale.label }})</label>
+                                <input v-model="form.subtitle[locale.key]" type="text" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
+                                <p v-if="form.errors[`subtitle.${locale.key}`]" class="mt-1 text-xs text-red-500">{{ form.errors[`subtitle.${locale.key}`] }}</p>
+                            </div>
+                        </div>
+                    </template>
                     <div>
                         <label class="block text-sm font-medium text-navy-600 mb-1">URL ảnh</label>
                         <input v-model="form.image" type="text" placeholder="https://..." class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />

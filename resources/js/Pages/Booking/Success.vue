@@ -16,14 +16,21 @@ const booking = props.booking;
 const room = booking.room;
 const detail = booking.detail;
 
+function tr(obj, fallback = '') {
+    if (!obj) return fallback;
+    if (typeof obj === 'string') return obj;
+    const locale = isVi.value ? 'vi' : 'en';
+    return obj[locale] || obj['vi'] || fallback;
+}
+
 function getRoomName(r) {
     if (!r) return '';
-    return isVi.value ? r.name_vi : r.name_en;
+    return tr(r.name);
 }
 
 function getBuildingName(r) {
     if (!r?.building) return '';
-    return isVi.value ? r.building.name_vi : r.building.name_en;
+    return tr(r.building.name);
 }
 
 const nights = (() => {

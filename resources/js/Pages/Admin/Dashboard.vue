@@ -1,5 +1,5 @@
 <script setup>
-import { Head } from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import { usePrice } from '@/Composables/usePrice';
 
@@ -35,6 +35,13 @@ const alertCards = [
     { label: 'Tin nhắn chưa đọc', value: props.stats.unread_messages, href: '/admin/messages', color: 'text-blue-500', bg: 'bg-blue-50' },
     { label: 'Đánh giá mới', value: props.stats.new_reviews, href: '/admin/reviews', color: 'text-gold-600', bg: 'bg-gold-50' },
 ];
+
+const statusMap = {
+    pending: 'Chờ xử lý',
+    confirmed: 'Đã xác nhận',
+    cancelled: 'Đã huỷ',
+    completed: 'Hoàn thành',
+};
 </script>
 
 <template>
@@ -70,7 +77,7 @@ const alertCards = [
 
         <!-- Alert Cards -->
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-            <a
+            <Link
                 v-for="alert in alertCards"
                 :key="alert.label"
                 :href="alert.href"
@@ -79,7 +86,7 @@ const alertCards = [
             >
                 <span class="text-2xl font-bold" :class="alert.color">{{ alert.value }}</span>
                 <span class="text-xs font-medium text-navy-600">{{ alert.label }}</span>
-            </a>
+            </Link>
         </div>
 
         <!-- Recent Bookings -->
@@ -103,7 +110,7 @@ const alertCards = [
                         <tr v-for="booking in recentBookings" :key="booking.id" class="hover:bg-navy-50/50 transition-colors">
                             <td class="px-6 py-4 font-mono font-bold text-navy-600">{{ booking.booking_code }}</td>
                             <td class="px-6 py-4 text-navy-700">{{ booking.guest_name }}</td>
-                            <td class="px-6 py-4 text-navy-500">{{ booking.room?.name_vi }}</td>
+                            <td class="px-6 py-4 text-navy-500">{{ booking.room?.name?.vi || booking.room?.name }}</td>
                             <td class="px-6 py-4 text-navy-500">{{ booking.check_in }}</td>
                             <td class="px-6 py-4">
                                 <span
@@ -115,7 +122,7 @@ const alertCards = [
                                         'bg-blue-100 text-blue-700': booking.booking_status === 'completed',
                                     }"
                                 >
-                                    {{ booking.booking_status }}
+                                    {{ statusMap[booking.booking_status] || booking.booking_status }}
                                 </span>
                             </td>
                             <td class="px-6 py-4 font-semibold text-navy-700">{{ formatPrice(booking.detail?.total_pay) }}</td>

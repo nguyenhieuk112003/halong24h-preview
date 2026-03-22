@@ -11,20 +11,34 @@ const props = defineProps({
     cruises: { type: Array, default: () => [] },
 });
 
+function tr(obj, fallback = '') {
+    if (!obj) return fallback;
+    if (typeof obj === 'string') return obj;
+    const locale = isVi.value ? 'vi' : 'en';
+    return obj[locale] || obj['vi'] || fallback;
+}
+
+function trArr(obj) {
+    if (!obj) return [];
+    if (Array.isArray(obj)) return obj;
+    const locale = isVi.value ? 'vi' : 'en';
+    return obj[locale] || obj['vi'] || [];
+}
+
 function getCruiseName(cruise) {
-    return cruise.name;
+    return tr(cruise.name);
 }
 
 function getCruiseDesc(cruise) {
-    return isVi.value ? (cruise.desc_vi || cruise.description_vi) : (cruise.desc_en || cruise.description_en);
+    return tr(cruise.desc) || tr(cruise.description);
 }
 
 function getCruiseRoute(cruise) {
-    return isVi.value ? (cruise.route_vi || cruise.route) : (cruise.route_en || cruise.route);
+    return tr(cruise.route);
 }
 
 function getHighlights(cruise) {
-    const raw = isVi.value ? (cruise.highlights_vi || cruise.highlights) : (cruise.highlights_en || cruise.highlights);
+    const raw = trArr(cruise.highlights);
     if (!raw?.length) return { tags: [], activities: [] };
     return {
         tags: raw.slice(0, 3),
@@ -33,8 +47,7 @@ function getHighlights(cruise) {
 }
 
 function getAmenities(cruise) {
-    const raw = isVi.value ? (cruise.amenities_vi || cruise.amenities) : (cruise.amenities_en || cruise.amenities);
-    return raw || [];
+    return trArr(cruise.amenities);
 }
 
 function getDuration(cruise) {

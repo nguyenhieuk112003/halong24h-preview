@@ -20,7 +20,7 @@ class MessageController extends Controller
             ->when($request->status === 'unseen', fn($q) => $q->where('seen', false))
             ->when($request->status === 'seen', fn($q) => $q->where('seen', true))
             ->latest()
-            ->paginate(15)
+            ->paginate(5)
             ->withQueryString();
 
         return Inertia::render('Admin/Messages', [

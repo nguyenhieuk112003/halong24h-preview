@@ -20,7 +20,7 @@ class UserController extends Controller
             ->when($request->status !== null && $request->status !== '', fn($q) => $q->where('status', $request->status))
             ->withCount('bookings')
             ->latest()
-            ->paginate(15)
+            ->paginate(5)
             ->withQueryString();
 
         return Inertia::render('Admin/Users', [

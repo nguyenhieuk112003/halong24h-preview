@@ -14,9 +14,10 @@ class UpdateRoomRequest extends FormRequest
     public function rules(): array
     {
         return [
-            // Required fields
-            'name_vi' => 'required|string|max:255',
-            'name_en' => 'nullable|string|max:255',
+            // Required fields (translatable)
+            'name' => 'required|array',
+            'name.vi' => 'required|string|max:255',
+            'name.en' => 'nullable|string|max:255',
             'property_type_id' => 'required|exists:property_types,id',
             'room_type_id' => 'required|exists:room_types,id',
 
@@ -45,9 +46,10 @@ class UpdateRoomRequest extends FormRequest
             'checkin_time' => 'nullable|string',
             'checkout_time' => 'nullable|string',
 
-            // Descriptions
-            'description_vi' => 'nullable|string',
-            'description_en' => 'nullable|string',
+            // Descriptions (translatable)
+            'description' => 'nullable|array',
+            'description.vi' => 'nullable|string',
+            'description.en' => 'nullable|string',
 
             // Status
             'status' => 'boolean',

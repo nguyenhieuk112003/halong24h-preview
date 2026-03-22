@@ -1,11 +1,34 @@
 <script setup>
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 
 const props = defineProps({
     messages: Object,
+    filters: {
+        type: Object,
+        default: () => ({ search: '', status: '' }),
+    },
 });
+
+const search = ref(props.filters.search || '');
+const status = ref(props.filters.status || '');
+
+let debounceTimer = null;
+
+function applyFilters() {
+    router.get('/admin/messages', {
+        search: search.value || undefined,
+        status: status.value || undefined,
+    }, { preserveState: true, replace: true });
+}
+
+watch(search, () => {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(applyFilters, 400);
+});
+
+watch(status, applyFilters);
 
 const expandedId = ref(null);
 
@@ -42,6 +65,21 @@ function formatDate(date) {
             <p class="text-navy-400 text-sm mt-1">{{ messages.total }} tin nhắn</p>
         </div>
 
+        <!-- Search & Filter -->
+        <div class="bg-white rounded-xl shadow-sm p-4 mb-6">
+            <div class="flex flex-col sm:flex-row gap-3">
+                <div class="flex-1">
+                    <input v-model="search" type="text" placeholder="Tìm theo tên, email, tiêu đề..."
+                        class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
+                </div>
+                <select v-model="status" class="px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500">
+                    <option value="">Tất cả</option>
+                    <option value="unseen">Chưa đọc</option>
+                    <option value="seen">Đã đọc</option>
+                </select>
+            </div>
+        </div>
+
         <!-- Table -->
         <div class="bg-white rounded-xl shadow-sm overflow-hidden">
             <div class="overflow-x-auto">
@@ -63,12 +101,12 @@ function formatDate(date) {
                                 class="cursor-pointer transition-colors"
                                 :class="[
                                     expandedId === message.id ? 'bg-gold-50/50' : 'hover:bg-navy-50/50',
-                                    !message.is_seen ? 'font-semibold' : ''
+                                    !message.seen ? 'font-semibold' : ''
                                 ]"
                             >
                                 <td class="px-6 py-4">
                                     <div class="flex items-center gap-2">
-                                        <span v-if="!message.is_seen" class="w-2 h-2 rounded-full bg-gold-500 flex-shrink-0"></span>
+                                        <span v-if="!message.seen" class="w-2 h-2 rounded-full bg-gold-500 flex-shrink-0"></span>
                                         <span class="text-navy-700">{{ message.name }}</span>
                                     </div>
                                 </td>
@@ -78,9 +116,9 @@ function formatDate(date) {
                                 <td class="px-6 py-4 text-center">
                                     <span
                                         class="px-2.5 py-1 rounded-full text-xs font-semibold"
-                                        :class="message.is_seen ? 'bg-navy-100 text-navy-500' : 'bg-gold-100 text-gold-700'"
+                                        :class="message.seen ? 'bg-navy-100 text-navy-500' : 'bg-gold-100 text-gold-700'"
                                     >
-                                        {{ message.is_seen ? 'Đã đọc' : 'Chưa đọc' }}
+                                        {{ message.seen ? 'Đã đọc' : 'Chưa đọc' }}
                                     </span>
                                 </td>
                                 <td class="px-6 py-4 text-right" @click.stop>

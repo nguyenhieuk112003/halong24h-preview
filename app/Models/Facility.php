@@ -5,10 +5,15 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Spatie\Translatable\HasTranslations;
 
 class Facility extends Model
 {
+    use HasTranslations;
+
     protected $guarded = [];
+
+    public array $translatable = ['name', 'description'];
 
     protected function casts(): array
     {
@@ -27,17 +32,5 @@ class Facility extends Model
         return $this->belongsToMany(Room::class, 'room_amenities')
             ->withPivot('is_free', 'note')
             ->withTimestamps();
-    }
-
-    public function getLocalizedNameAttribute(): string
-    {
-        $locale = app()->getLocale();
-        return $this->{"name_{$locale}"} ?? $this->name_vi;
-    }
-
-    public function getLocalizedDescriptionAttribute(): string
-    {
-        $locale = app()->getLocale();
-        return $this->{"description_{$locale}"} ?? $this->description_vi;
     }
 }

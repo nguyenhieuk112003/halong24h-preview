@@ -23,7 +23,7 @@ class RoomController extends Controller
     {
         $rooms = Room::with(['propertyType', 'building', 'images'])
             ->withCount('bookings')
-            ->when($request->search, fn($q, $s) => $q->where('name_vi', 'like', "%{$s}%")->orWhere('name_en', 'like', "%{$s}%"))
+            ->when($request->search, fn($q, $s) => $q->where('name', 'like', "%{$s}%"))
             ->when($request->property_type, fn($q, $v) => $q->where('property_type_id', $v))
             ->when($request->status !== null && $request->status !== '', fn($q) => $q->where('status', $request->status))
             ->latest()

@@ -16,13 +16,20 @@ const props = defineProps({
 
 const room = computed(() => props.room);
 
+function tr(obj, fallback = '') {
+    if (!obj) return fallback;
+    if (typeof obj === 'string') return obj;
+    const locale = isVi.value ? 'vi' : 'en';
+    return obj[locale] || obj['vi'] || fallback;
+}
+
 function getRoomName(r) {
-    return isVi.value ? r.name_vi : r.name_en;
+    return tr(r.name);
 }
 
 function getBuildingName(r) {
     if (!r.building) return '';
-    return isVi.value ? r.building.name_vi : r.building.name_en;
+    return tr(r.building.name);
 }
 
 function getThumb(r) {

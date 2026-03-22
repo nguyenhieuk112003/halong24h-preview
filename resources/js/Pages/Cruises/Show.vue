@@ -16,17 +16,27 @@ const cruise = computed(() => props.cruise);
 const cabins = computed(() => cruise.value.cabins || []);
 const itineraries = computed(() => cruise.value.itineraries || []);
 
-function loc(viField, enField) {
-    return isVi.value ? (cruise.value[viField] || cruise.value[enField]) : (cruise.value[enField] || cruise.value[viField]);
+function tr(obj, fallback = '') {
+    if (!obj) return fallback;
+    if (typeof obj === 'string') return obj;
+    const locale = isVi.value ? 'vi' : 'en';
+    return obj[locale] || obj['vi'] || fallback;
 }
 
-function getCruiseName() { return cruise.value.name; }
-function getLongDesc() { return loc('long_desc_vi', 'long_desc_en') || loc('desc_vi', 'desc_en'); }
-function getRoute() { return loc('route_vi', 'route_en'); }
-function getHighlights() { return loc('highlights_vi', 'highlights_en') || []; }
-function getAmenities() { return loc('amenities_vi', 'amenities_en') || []; }
-function getIncludes() { return loc('includes_vi', 'includes_en') || []; }
-function getExcludes() { return loc('excludes_vi', 'excludes_en') || []; }
+function trArr(obj) {
+    if (!obj) return [];
+    if (Array.isArray(obj)) return obj;
+    const locale = isVi.value ? 'vi' : 'en';
+    return obj[locale] || obj['vi'] || [];
+}
+
+function getCruiseName() { return tr(cruise.value.name); }
+function getLongDesc() { return tr(cruise.value.long_desc) || tr(cruise.value.desc); }
+function getRoute() { return tr(cruise.value.route); }
+function getHighlights() { return trArr(cruise.value.highlights); }
+function getAmenities() { return trArr(cruise.value.amenities); }
+function getIncludes() { return trArr(cruise.value.includes); }
+function getExcludes() { return trArr(cruise.value.excludes); }
 
 // Sticky tab navigation
 const activeTab = ref('overview');
@@ -57,11 +67,11 @@ const itinerary2d1n = computed(() => itineraries.value.filter(i => i.day_number 
 const itinerary3d2n = computed(() => itineraries.value.filter(i => i.day_number > 10).sort((a, b) => a.sort_order - b.sort_order));
 
 function getItineraryTitle(item) {
-    return isVi.value ? (item.title_vi || item.title_en) : (item.title_en || item.title_vi);
+    return tr(item.title);
 }
 
 function getItineraryItems(item) {
-    return isVi.value ? (item.items_vi || item.items_en || []) : (item.items_en || item.items_vi || []);
+    return trArr(item.items);
 }
 
 const amenityDescMap = {
@@ -147,7 +157,7 @@ function getAmenityDesc(amenity) {
 <template>
     <Head>
         <title>{{ getCruiseName() }} - HaLong24h</title>
-        <meta name="description" :content="loc('desc_vi', 'desc_en')" />
+        <meta name="description" :content="tr(cruise.desc)" />
     </Head>
 
     <GuestLayout>
@@ -392,7 +402,7 @@ function getAmenityDesc(amenity) {
                         <div class="md:w-72 md:shrink-0 h-48 md:h-auto overflow-hidden">
                             <img
                                 :src="cabin.image || 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=600&q=80'"
-                                :alt="(isVi ? cabin.name_vi : cabin.name_en) + ' - ' + getCruiseName()"
+                                :alt="tr(cabin.name) + ' - ' + getCruiseName()"
                                 class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                                 loading="lazy"
                             />
@@ -401,7 +411,7 @@ function getAmenityDesc(amenity) {
                         <div class="p-5 md:p-6 flex-1">
                             <div class="flex items-start justify-between gap-4 mb-3">
                                 <h3 class="font-display text-xl font-bold text-navy-600">
-                                    {{ isVi ? (cabin.name_vi || cabin.name_en) : (cabin.name_en || cabin.name_vi) }}
+                                    {{ tr(cabin.name) }}
                                 </h3>
                                 <div v-if="cabin.price && cabin.price !== '0'" class="text-right shrink-0">
                                     <div class="text-xs text-navy-400">{{ isVi ? 'Tu' : 'From' }}</div>
@@ -418,14 +428,14 @@ function getAmenityDesc(amenity) {
                                     <svg class="w-4 h-4 text-gold-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
                                     {{ cabin.size }}m&sup2;
                                 </span>
-                                <span v-if="cabin.bed_vi || cabin.bed_en" class="flex items-center gap-1.5">
+                                <span v-if="tr(cabin.bed)" class="flex items-center gap-1.5">
                                     <svg class="w-4 h-4 text-gold-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v11a1 1 0 001 1h16a1 1 0 001-1V7M3 7l9-4 9 4M3 7h18"/></svg>
-                                    {{ isVi ? (cabin.bed_vi || cabin.bed_en) : (cabin.bed_en || cabin.bed_vi) }}
+                                    {{ tr(cabin.bed) }}
                                 </span>
                             </div>
 
                             <p class="text-navy-400 text-sm leading-relaxed">
-                                {{ isVi ? (cabin.desc_vi || cabin.desc_en) : (cabin.desc_en || cabin.desc_vi) }}
+                                {{ tr(cabin.desc) }}
                             </p>
                         </div>
                     </div>

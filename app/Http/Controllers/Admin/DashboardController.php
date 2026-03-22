@@ -26,7 +26,7 @@ class DashboardController extends Controller
             'new_reviews' => Review::where('seen', false)->count(),
         ];
 
-        $recentBookings = Booking::with(['room', 'detail'])
+        $recentBookings = Booking::with(['room', 'detail', 'user'])
             ->latest()
             ->limit(10)
             ->get();
