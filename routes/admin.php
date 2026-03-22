@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\BlogController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\RoomController;
 use App\Http\Controllers\Admin\RoomImageController;
@@ -58,6 +59,10 @@ Route::prefix('admin')->middleware(['web', 'auth', 'admin'])->name('admin.')->gr
     Route::get('messages', [MessageController::class, 'index'])->name('messages.index');
     Route::get('messages/{message}', [MessageController::class, 'show'])->name('messages.show');
     Route::delete('messages/{message}', [MessageController::class, 'destroy'])->name('messages.destroy');
+
+    // Blog
+    Route::resource('blog', BlogController::class)->except(['show']);
+    Route::patch('blog/{blog}/toggle-publish', [BlogController::class, 'togglePublish'])->name('blog.toggle-publish');
 
     // Settings
     Route::get('settings', [SettingController::class, 'index'])->name('settings.index');

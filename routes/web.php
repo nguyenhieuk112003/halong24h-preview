@@ -5,6 +5,7 @@ use App\Http\Controllers\Guest\HomeController;
 use App\Http\Controllers\Guest\RoomController;
 use App\Http\Controllers\Guest\CruiseController;
 use App\Http\Controllers\Guest\BookingController;
+use App\Http\Controllers\Guest\BlogController;
 use App\Http\Controllers\Guest\ContactController;
 use Illuminate\Support\Facades\Route;
 
@@ -33,6 +34,10 @@ Route::middleware('guest')->group(function () {
     Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:login');
 });
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth');
+
+// Blog
+Route::get('/blog', [BlogController::class, 'index'])->name('blog.index');
+Route::get('/blog/{blog:slug}', [BlogController::class, 'show'])->name('blog.show');
 
 // Static pages
 Route::get('/contact', fn() => \Inertia\Inertia::render('Contact'))->name('contact');
