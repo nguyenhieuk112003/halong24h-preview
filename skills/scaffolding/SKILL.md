@@ -198,6 +198,7 @@ Route::get('/example-items/{exampleItem}', [GuestExampleItemController::class, '
   - Composition API + `<script setup>`
   - defineProps voi type validation
   - Dung `usePrice()`, `useLocale()` composables
+  - Dung `CKEditor` component (`@/Components/Shared/CKEditor.vue`) cho description/rich text fields
   - Tailwind styling voi theme colors (navy, gold)
   - Responsive mobile-first
 

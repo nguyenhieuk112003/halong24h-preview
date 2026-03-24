@@ -158,6 +158,15 @@
 
 ---
 
+## Rich Text Editor
+
+### 24. CKEditor 5 dung CDN, KHONG dung npm package
+- **Van de:** CKEditor 5 npm packages (`ckeditor5`, `@ckeditor/ckeditor5-build-classic`) co version mismatch voi Vite 7 / Rollup, gay build error `"verifyLicense" is not exported`
+- **Hau qua:** Build fail, khong the deploy
+- **Quy tac:** Dung `@ckeditor/ckeditor5-build-classic` (npm) voi dynamic import trong component `@/Components/Shared/CKEditor.vue`. CDN version (v44+) yeu cau license key cho distribution channel — loi `license-key-invalid-distribution-channel`. Classic build v43 qua npm KHONG can license key va `licenseKey: 'GPL'` chi hop le cho self-hosted (npm), KHONG hop le cho CDN
+
+---
+
 ## Template them gotcha moi
 
 ```markdown

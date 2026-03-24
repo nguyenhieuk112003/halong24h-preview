@@ -6,7 +6,7 @@
   - **Backend:** Laravel 12 + PHP 8.2+ | Eloquent ORM | Inertia.js v2
   - **Frontend:** Vue 3.5 (Composition API + `<script setup>`) | Tailwind CSS 4 | Vite 7
   - **Database:** SQLite (production) — co the chuyen MySQL
-  - **Packages chinh:** Spatie MediaLibrary, Spatie Permission, Spatie Sluggable, Ziggy (route helper), Flatpickr, Swiper, Chart.js
+  - **Packages chinh:** Spatie MediaLibrary, Spatie Permission, Spatie Sluggable, Ziggy (route helper), Flatpickr, Swiper, Chart.js, CKEditor 5 Classic Build (npm, dynamic import)
 - **Pham vi:**
   - DUOC LAM: CRUD phong/cruise/booking/service, admin panel, guest pages, API noi bo qua Inertia
   - KHONG DUOC LAM: Thay doi auth flow khong hoi truoc, xoa migration cu, sua .env production, push force len main
@@ -101,7 +101,7 @@ lang/
 
 resources/
   js/
-    Components/        # Shared Vue components
+    Components/        # Shared Vue components (incl. Shared/CKEditor.vue — CDN-based rich text editor)
     Composables/       # usePrice.js, useLocale.js, useImage.js
     Layouts/           # GuestLayout.vue, AdminLayout.vue
     Pages/

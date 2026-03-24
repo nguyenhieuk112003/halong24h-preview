@@ -17,6 +17,8 @@
         "vite": "^7.0.7"
     },
     "dependencies": {
+        "@ckeditor/ckeditor5-build-classic": "^43.3.1",
+        "@ckeditor/ckeditor5-vue": "^7.4.0",
         "@headlessui/vue": "^1.7.23",
         "@inertiajs/vue3": "^2.3.18",
         "@vitejs/plugin-vue": "^6.0.5",

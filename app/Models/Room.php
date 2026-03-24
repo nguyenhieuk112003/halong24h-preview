@@ -17,6 +17,11 @@ class Room extends Model
 
     protected $guarded = [];
 
+    protected $attributes = [
+        'surcharge_adult_price' => 250000,
+        'surcharge_child_price' => 150000,
+    ];
+
     public array $translatable = ['name', 'description'];
 
     public function getSlugOptions(): SlugOptions

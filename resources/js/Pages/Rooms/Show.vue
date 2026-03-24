@@ -267,7 +267,7 @@ const groupedFacilities = computed(() => {
                             <span class="w-8 h-0.5 bg-gold-500"></span>
                             {{ t('description') }}
                         </h2>
-                        <div class="prose prose-navy max-w-none text-navy-500 leading-relaxed whitespace-pre-line">{{ tr(room.description) }}</div>
+                        <div class="prose prose-navy max-w-none text-navy-500 leading-relaxed" v-html="tr(room.description)"></div>
                     </div>
 
                     <!-- Bedroom Layouts -->

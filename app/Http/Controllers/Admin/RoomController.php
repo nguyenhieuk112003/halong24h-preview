@@ -47,7 +47,10 @@ class RoomController extends Controller
 
     public function store(StoreRoomRequest $request)
     {
-        $room = Room::create($request->safe()->except(['facilities', 'features', 'paid_services']));
+        $data = $request->safe()->except(['facilities', 'features', 'paid_services']);
+        $data = $this->fillPricingDefaults($data);
+
+        $room = Room::create($data);
 
         $this->syncRelationships($room, $request);
 
@@ -76,7 +79,10 @@ class RoomController extends Controller
 
     public function update(UpdateRoomRequest $request, Room $room)
     {
-        $room->update($request->safe()->except(['facilities', 'features', 'paid_services']));
+        $data = $request->safe()->except(['facilities', 'features', 'paid_services']);
+        $data = $this->fillPricingDefaults($data);
+
+        $room->update($data);
 
         $this->syncRelationships($room, $request);
 
@@ -111,6 +117,16 @@ class RoomController extends Controller
             'paidServices' => PaidService::all(),
             'amenityCategories' => AmenityCategory::all(),
         ];
+    }
+
+    private function fillPricingDefaults(array $data): array
+    {
+        $data['surcharge_adult_price'] ??= 0;
+        $data['surcharge_child_price'] ??= 0;
+        $data['price_weekend'] ??= null;
+        $data['price_holiday'] ??= null;
+
+        return $data;
     }
 
     private function syncRelationships(Room $room, $request): void

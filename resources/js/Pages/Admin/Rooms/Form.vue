@@ -4,6 +4,7 @@ import { Head, Link, useForm } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import { useTranslate } from '@/Composables/useTranslate';
 import axios from 'axios';
+import CKEditor from '@/Components/Shared/CKEditor.vue';
 
 const { translating, translateFields } = useTranslate();
 
@@ -75,7 +76,6 @@ async function deleteImage(image) {
     try {
         await axios.delete(`/admin/rooms/${props.room.slug}/images/${image.id}`);
         roomImages.value = roomImages.value.filter(i => i.id !== image.id);
-        // If deleted was thumb, first image becomes thumb
         if (image.is_thumb && roomImages.value.length > 0) {
             roomImages.value[0].is_thumb = true;
         }
@@ -123,7 +123,6 @@ const activeLang = ref('vi');
 const tabs = [
     { key: 'basic', label: 'Thông tin cơ bản' },
     { key: 'pricing', label: 'Giá phòng' },
-    { key: 'content', label: 'Nội dung đa ngôn ngữ' },
     { key: 'amenities', label: 'Tiện nghi' },
     { key: 'images', label: 'Hình ảnh' },
 ];
@@ -252,72 +251,141 @@ function submit() {
             </div>
 
             <!-- Tab: Basic Info -->
-            <div v-show="activeTab === 'basic'" class="bg-white rounded-xl shadow-sm p-6">
-                <h3 class="text-lg font-display font-bold text-navy-700 mb-6">Thông tin cơ bản</h3>
+            <div v-show="activeTab === 'basic'" class="space-y-6">
+                <!-- Name & Description with language toggle -->
+                <div class="bg-white rounded-xl shadow-sm p-6">
+                    <div class="flex items-center justify-between mb-6">
+                        <h3 class="text-lg font-display font-bold text-navy-700">Tên & Mô tả</h3>
+                        <div class="flex items-center gap-2">
+                            <!-- Language toggle -->
+                            <div class="flex bg-navy-100 rounded-lg p-0.5">
+                                <button
+                                    v-for="locale in locales"
+                                    :key="locale.key"
+                                    type="button"
+                                    @click="activeLang = locale.key"
+                                    class="px-3 py-1.5 text-xs font-semibold rounded-md transition-all"
+                                    :class="activeLang === locale.key
+                                        ? 'bg-white text-navy-700 shadow-sm'
+                                        : 'text-navy-400 hover:text-navy-600'"
+                                >
+                                    {{ locale.flag }}
+                                </button>
+                            </div>
+                            <!-- Auto translate button -->
+                            <button
+                                v-if="activeLang !== 'vi'"
+                                type="button"
+                                @click="translateFields(form, ['name', 'description'], 'vi', activeLang)"
+                                :disabled="translating"
+                                class="px-3 py-1.5 text-xs font-medium rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 transition-colors disabled:opacity-50 inline-flex items-center gap-1.5"
+                            >
+                                <svg v-if="translating" class="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
+                                <svg v-else class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"/></svg>
+                                {{ translating ? 'Đang dịch...' : 'Dịch tự động' }}
+                            </button>
+                        </div>
+                    </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div>
-                        <label class="block text-sm font-medium text-navy-600 mb-1">Loại hình <span class="text-red-500">*</span></label>
-                        <select v-model="form.property_type_id" required class="w-full px-4 py-2.5 rounded-lg border text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" :class="form.errors.property_type_id ? 'border-red-400' : 'border-navy-200'">
-                            <option value="">Chọn loại hình</option>
-                            <option v-for="pt in propertyTypes" :key="pt.id" :value="pt.id">{{ pt.name?.vi || pt.name }}</option>
-                        </select>
-                        <p v-if="form.errors.property_type_id" class="mt-1 text-xs text-red-500">{{ form.errors.property_type_id }}</p>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-navy-600 mb-1">Loại phòng <span class="text-red-500">*</span></label>
-                        <select v-model="form.room_type_id" required class="w-full px-4 py-2.5 rounded-lg border text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" :class="form.errors.room_type_id ? 'border-red-400' : 'border-navy-200'">
-                            <option value="">Chọn loại phòng</option>
-                            <option v-for="rt in roomTypes" :key="rt.id" :value="rt.id">{{ rt.name?.vi || rt.name }}</option>
-                        </select>
-                        <p v-if="form.errors.room_type_id" class="mt-1 text-xs text-red-500">{{ form.errors.room_type_id }}</p>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-navy-600 mb-1">Hướng view</label>
-                        <select v-model="form.view_type_id" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500">
-                            <option value="">Chọn hướng view</option>
-                            <option v-for="vt in viewTypes" :key="vt.id" :value="vt.id">{{ vt.name?.vi || vt.name }}</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-navy-600 mb-1">Toà nhà</label>
-                        <select v-model="form.building_id" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500">
-                            <option value="">Chọn toà nhà</option>
-                            <option v-for="b in buildings" :key="b.id" :value="b.id">{{ b.name?.vi || b.name }}</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-navy-600 mb-1">Tầng</label>
-                        <input v-model="form.floor" type="text" placeholder="VD: 18 hoặc 18-22" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-navy-600 mb-1">Diện tích (m&sup2;)</label>
-                        <input v-model="form.area" type="number" step="0.1" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-navy-600 mb-1">Phòng ngủ</label>
-                        <input v-model="form.bedroom_count" type="number" min="0" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-navy-600 mb-1">Phòng tắm</label>
-                        <input v-model="form.bathroom_count" type="number" min="0" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-navy-600 mb-1">Người lớn tối đa</label>
-                        <input v-model="form.adult" type="number" min="1" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-navy-600 mb-1">Trẻ em tối đa</label>
-                        <input v-model="form.children" type="number" min="0" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
-                    </div>
+                    <template v-for="locale in locales" :key="locale.key">
+                        <div v-show="activeLang === locale.key" class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-navy-600 mb-1">
+                                    Tên phòng ({{ locale.label }})
+                                    <span v-if="locale.key === 'vi'" class="text-red-500">*</span>
+                                </label>
+                                <input
+                                    v-model="form.name[locale.key]"
+                                    type="text"
+                                    :required="locale.key === 'vi'"
+                                    :placeholder="locale.key === 'vi' ? 'VD: Căn hộ Luxury 2PN Hướng Biển' : 'VD: Luxury 2BR Sea View Apartment'"
+                                    class="w-full px-4 py-2.5 rounded-lg border text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500"
+                                    :class="form.errors[`name.${locale.key}`] ? 'border-red-400' : 'border-navy-200'"
+                                />
+                                <p v-if="form.errors[`name.${locale.key}`]" class="mt-1 text-xs text-red-500">{{ form.errors[`name.${locale.key}`] }}</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-navy-600 mb-1">Mô tả ({{ locale.label }})</label>
+                                <CKEditor v-model="form.description[locale.key]" />
+                                <p v-if="form.errors[`description.${locale.key}`]" class="mt-1 text-xs text-red-500">{{ form.errors[`description.${locale.key}`] }}</p>
+                            </div>
+                        </div>
+                    </template>
                 </div>
 
-                <div class="mt-6 flex items-center gap-3">
-                    <label class="text-sm font-medium text-navy-600">Trạng thái:</label>
-                    <button type="button" @click="form.status = !form.status" class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors" :class="form.status ? 'bg-green-500' : 'bg-navy-200'">
-                        <span class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform" :class="form.status ? 'translate-x-6' : 'translate-x-1'"></span>
-                    </button>
-                    <span class="text-sm text-navy-500">{{ form.status ? 'Hoạt động' : 'Ẩn' }}</span>
+                <!-- Room details -->
+                <div class="bg-white rounded-xl shadow-sm p-6">
+                    <h3 class="text-lg font-display font-bold text-navy-700 mb-6">Thông tin phòng</h3>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-sm font-medium text-navy-600 mb-1">Loại hình <span class="text-red-500">*</span></label>
+                            <select v-model="form.property_type_id" required class="w-full px-4 py-2.5 rounded-lg border text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" :class="form.errors.property_type_id ? 'border-red-400' : 'border-navy-200'">
+                                <option value="">Chọn loại hình</option>
+                                <option v-for="pt in propertyTypes" :key="pt.id" :value="pt.id">{{ pt.name?.vi || pt.name }}</option>
+                            </select>
+                            <p v-if="form.errors.property_type_id" class="mt-1 text-xs text-red-500">{{ form.errors.property_type_id }}</p>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-navy-600 mb-1">Loại phòng <span class="text-red-500">*</span></label>
+                            <select v-model="form.room_type_id" required class="w-full px-4 py-2.5 rounded-lg border text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" :class="form.errors.room_type_id ? 'border-red-400' : 'border-navy-200'">
+                                <option value="">Chọn loại phòng</option>
+                                <option v-for="rt in roomTypes" :key="rt.id" :value="rt.id">{{ rt.name?.vi || rt.name }}</option>
+                            </select>
+                            <p v-if="form.errors.room_type_id" class="mt-1 text-xs text-red-500">{{ form.errors.room_type_id }}</p>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-navy-600 mb-1">Hướng view</label>
+                            <select v-model="form.view_type_id" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500">
+                                <option value="">Chọn hướng view</option>
+                                <option v-for="vt in viewTypes" :key="vt.id" :value="vt.id">{{ vt.name?.vi || vt.name }}</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-navy-600 mb-1">Toà nhà</label>
+                            <select v-model="form.building_id" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500">
+                                <option value="">Chọn toà nhà</option>
+                                <option v-for="b in buildings" :key="b.id" :value="b.id">{{ b.name?.vi || b.name }}</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-6 mt-6 pt-6 border-t border-navy-100">
+                        <div>
+                            <label class="block text-sm font-medium text-navy-600 mb-1">Tầng</label>
+                            <input v-model="form.floor" type="text" placeholder="VD: 18-22" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-navy-600 mb-1">Diện tích (m²)</label>
+                            <input v-model="form.area" type="number" step="0.1" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-navy-600 mb-1">Phòng ngủ</label>
+                            <input v-model="form.bedroom_count" type="number" min="0" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-navy-600 mb-1">Phòng tắm</label>
+                            <input v-model="form.bathroom_count" type="number" min="0" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-6 mt-6 pt-6 border-t border-navy-100">
+                        <div>
+                            <label class="block text-sm font-medium text-navy-600 mb-1">Người lớn tối đa</label>
+                            <input v-model="form.adult" type="number" min="1" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-navy-600 mb-1">Trẻ em tối đa</label>
+                            <input v-model="form.children" type="number" min="0" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
+                        </div>
+                        <div class="col-span-2 flex items-center gap-3 self-end pb-1">
+                            <label class="text-sm font-medium text-navy-600">Trạng thái:</label>
+                            <button type="button" @click="form.status = !form.status" class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors" :class="form.status ? 'bg-green-500' : 'bg-navy-200'">
+                                <span class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform" :class="form.status ? 'translate-x-6' : 'translate-x-1'"></span>
+                            </button>
+                            <span class="text-sm text-navy-500">{{ form.status ? 'Hoạt động' : 'Ẩn' }}</span>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -359,54 +427,6 @@ function submit() {
                         <input v-model="form.checkout_time" type="time" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
                     </div>
                 </div>
-            </div>
-
-            <!-- Tab: Multilingual Content -->
-            <div v-show="activeTab === 'content'" class="bg-white rounded-xl shadow-sm p-6">
-                <h3 class="text-lg font-display font-bold text-navy-700 mb-6">Nội dung đa ngôn ngữ</h3>
-
-                <!-- Language Sub-tabs -->
-                <div class="flex gap-1 mb-6 border-b border-navy-100">
-                    <button
-                        v-for="locale in locales"
-                        :key="locale.key"
-                        type="button"
-                        @click="activeLang = locale.key"
-                        class="px-4 py-2.5 text-sm font-medium rounded-t-lg transition-colors -mb-px border-b-2"
-                        :class="activeLang === locale.key
-                            ? 'border-gold-500 text-gold-600 bg-gold-50/50'
-                            : 'border-transparent text-navy-400 hover:text-navy-600'"
-                    >
-                        <span class="mr-1.5 text-xs font-bold">{{ locale.flag }}</span>
-                        {{ locale.label }}
-                    </button>
-                    <button
-                        v-if="activeLang !== 'vi'"
-                        type="button"
-                        @click="translateFields(form, ['name', 'description'], 'vi', activeLang)"
-                        :disabled="translating"
-                        class="ml-auto px-3 py-1.5 text-xs font-medium rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 transition-colors disabled:opacity-50 inline-flex items-center gap-1.5"
-                    >
-                        <svg v-if="translating" class="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
-                        <svg v-else class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"/></svg>
-                        {{ translating ? 'Đang dịch...' : 'Dịch tự động từ TV' }}
-                    </button>
-                </div>
-
-                <template v-for="locale in locales" :key="locale.key">
-                    <div v-show="activeLang === locale.key" class="space-y-6">
-                        <div>
-                            <label class="block text-sm font-medium text-navy-600 mb-1">Tên phòng ({{ locale.label }}) <span v-if="locale.key === 'vi'" class="text-red-500">*</span></label>
-                            <input v-model="form.name[locale.key]" type="text" :required="locale.key === 'vi'" class="w-full px-4 py-2.5 rounded-lg border text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" :class="form.errors[`name.${locale.key}`] ? 'border-red-400' : 'border-navy-200'" />
-                            <p v-if="form.errors[`name.${locale.key}`]" class="mt-1 text-xs text-red-500">{{ form.errors[`name.${locale.key}`] }}</p>
-                        </div>
-                        <div>
-                            <label class="block text-sm font-medium text-navy-600 mb-1">Mô tả ({{ locale.label }})</label>
-                            <textarea v-model="form.description[locale.key]" rows="5" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500"></textarea>
-                            <p v-if="form.errors[`description.${locale.key}`]" class="mt-1 text-xs text-red-500">{{ form.errors[`description.${locale.key}`] }}</p>
-                        </div>
-                    </div>
-                </template>
             </div>
 
             <!-- Tab: Amenities -->
