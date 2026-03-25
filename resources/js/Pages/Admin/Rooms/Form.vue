@@ -122,7 +122,6 @@ const activeLang = ref('vi');
 
 const tabs = [
     { key: 'basic', label: 'Thông tin cơ bản' },
-    { key: 'pricing', label: 'Giá phòng' },
     { key: 'amenities', label: 'Tiện nghi' },
     { key: 'images', label: 'Hình ảnh' },
 ];
@@ -135,8 +134,6 @@ const form = useForm({
     building_id: props.room?.building_id || '',
     floor: props.room?.floor || '',
     area: props.room?.area || '',
-    bedroom_count: props.room?.bedroom_count || 1,
-    bathroom_count: props.room?.bathroom_count || 1,
     adult: props.room?.adult || 2,
     children: props.room?.children || 0,
     status: props.room?.status ?? true,
@@ -190,6 +187,74 @@ function isPaidServiceSelected(serviceId) {
 
 function facilitiesByCategory(categoryId) {
     return props.facilities.filter(f => f.category_id === categoryId);
+}
+
+function isAllFacilitiesSelected(categoryId) {
+    const ids = facilitiesByCategory(categoryId).map(f => f.id);
+    return ids.length > 0 && ids.every(id => form.facilities.includes(id));
+}
+
+function toggleAllFacilities(categoryId) {
+    const ids = facilitiesByCategory(categoryId).map(f => f.id);
+    if (isAllFacilitiesSelected(categoryId)) {
+        form.facilities = form.facilities.filter(id => !ids.includes(id));
+    } else {
+        const toAdd = ids.filter(id => !form.facilities.includes(id));
+        form.facilities.push(...toAdd);
+    }
+}
+
+function isAllFeaturesSelected() {
+    return props.features.length > 0 && props.features.every(f => form.features.includes(f.id));
+}
+
+function toggleAllFeatures() {
+    if (isAllFeaturesSelected()) {
+        form.features = [];
+    } else {
+        form.features = props.features.map(f => f.id);
+    }
+}
+
+function isAllPaidServicesSelected() {
+    return props.paidServices.length > 0 && props.paidServices.every(s => isPaidServiceSelected(s.id));
+}
+
+function toggleAllPaidServices() {
+    if (isAllPaidServicesSelected()) {
+        form.paid_services = [];
+    } else {
+        form.paid_services = props.paidServices.map(s => ({
+            id: s.id,
+            price: form.paid_services.find(ps => ps.id === s.id)?.price || s.default_price || '',
+        }));
+    }
+}
+
+const pricePresets = [
+    { label: '500K', value: 500000 },
+    { label: '1Tr', value: 1000000 },
+    { label: '2Tr', value: 2000000 },
+    { label: '3Tr', value: 3000000 },
+    { label: '5Tr', value: 5000000 },
+    { label: '7Tr', value: 7000000 },
+];
+
+const surchargeAdultPresets = [
+    { label: '150K', value: 150000 },
+    { label: '200K', value: 200000 },
+    { label: '250K', value: 250000 },
+];
+
+const surchargeChildPresets = [
+    { label: '75K', value: 75000 },
+    { label: '100K', value: 100000 },
+    { label: '150K', value: 150000 },
+];
+
+function formatVND(value) {
+    if (!value) return '';
+    return Number(value).toLocaleString('vi-VN') + ' ₫';
 }
 
 function submit() {
@@ -350,7 +415,7 @@ function submit() {
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-2 md:grid-cols-4 gap-6 mt-6 pt-6 border-t border-navy-100">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6 pt-6 border-t border-navy-100">
                         <div>
                             <label class="block text-sm font-medium text-navy-600 mb-1">Tầng</label>
                             <input v-model="form.floor" type="text" placeholder="VD: 18-22" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
@@ -358,14 +423,6 @@ function submit() {
                         <div>
                             <label class="block text-sm font-medium text-navy-600 mb-1">Diện tích (m²)</label>
                             <input v-model="form.area" type="number" step="0.1" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
-                        </div>
-                        <div>
-                            <label class="block text-sm font-medium text-navy-600 mb-1">Phòng ngủ</label>
-                            <input v-model="form.bedroom_count" type="number" min="0" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
-                        </div>
-                        <div>
-                            <label class="block text-sm font-medium text-navy-600 mb-1">Phòng tắm</label>
-                            <input v-model="form.bathroom_count" type="number" min="0" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
                         </div>
                     </div>
 
@@ -387,44 +444,74 @@ function submit() {
                         </div>
                     </div>
                 </div>
-            </div>
 
-            <!-- Tab: Pricing -->
-            <div v-show="activeTab === 'pricing'" class="bg-white rounded-xl shadow-sm p-6">
-                <h3 class="text-lg font-display font-bold text-navy-700 mb-6">Giá phòng</h3>
+                <!-- Giá phòng & Check-in/out -->
+                <div class="bg-white rounded-xl shadow-sm p-6">
+                    <h3 class="text-lg font-display font-bold text-navy-700 mb-6">Giá phòng</h3>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    <div>
-                        <label class="block text-sm font-medium text-navy-600 mb-1">Giá thường (VNĐ) <span class="text-red-500">*</span></label>
-                        <input v-model="form.price" type="number" required class="w-full px-4 py-2.5 rounded-lg border text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" :class="form.errors.price ? 'border-red-400' : 'border-navy-200'" />
-                        <p v-if="form.errors.price" class="mt-1 text-xs text-red-500">{{ form.errors.price }}</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <div>
+                            <label class="block text-sm font-medium text-navy-600 mb-1">Giá thường (VNĐ) <span class="text-red-500">*</span></label>
+                            <input v-model="form.price" type="number" step="1000" required class="w-full px-4 py-2.5 rounded-lg border text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" :class="form.errors.price ? 'border-red-400' : 'border-navy-200'" />
+                            <div class="flex items-center justify-between mt-1.5">
+                                <span class="text-xs text-navy-400">{{ formatVND(form.price) }}</span>
+                                <div class="flex gap-1 flex-wrap">
+                                    <button v-for="p in pricePresets" :key="p.value" type="button" @click="form.price = p.value" class="px-1.5 py-0.5 text-[10px] font-medium rounded transition-colors" :class="form.price == p.value ? 'bg-gold-500 text-white' : 'bg-navy-100 text-navy-500 hover:bg-gold-100 hover:text-gold-700'">{{ p.label }}</button>
+                                </div>
+                            </div>
+                            <p v-if="form.errors.price" class="mt-1 text-xs text-red-500">{{ form.errors.price }}</p>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-navy-600 mb-1">Giá cuối tuần (VNĐ)</label>
+                            <input v-model="form.price_weekend" type="number" step="1000" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
+                            <div class="flex items-center justify-between mt-1.5">
+                                <span class="text-xs text-navy-400">{{ formatVND(form.price_weekend) }}</span>
+                                <div class="flex gap-1 flex-wrap">
+                                    <button v-for="p in pricePresets" :key="p.value" type="button" @click="form.price_weekend = p.value" class="px-1.5 py-0.5 text-[10px] font-medium rounded transition-colors" :class="form.price_weekend == p.value ? 'bg-gold-500 text-white' : 'bg-navy-100 text-navy-500 hover:bg-gold-100 hover:text-gold-700'">{{ p.label }}</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-navy-600 mb-1">Giá ngày lễ (VNĐ)</label>
+                            <input v-model="form.price_holiday" type="number" step="1000" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
+                            <div class="flex items-center justify-between mt-1.5">
+                                <span class="text-xs text-navy-400">{{ formatVND(form.price_holiday) }}</span>
+                                <div class="flex gap-1 flex-wrap">
+                                    <button v-for="p in pricePresets" :key="p.value" type="button" @click="form.price_holiday = p.value" class="px-1.5 py-0.5 text-[10px] font-medium rounded transition-colors" :class="form.price_holiday == p.value ? 'bg-gold-500 text-white' : 'bg-navy-100 text-navy-500 hover:bg-gold-100 hover:text-gold-700'">{{ p.label }}</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-navy-600 mb-1">Phụ thu người lớn</label>
+                            <input v-model="form.surcharge_adult_price" type="number" step="1000" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
+                            <div class="flex items-center justify-between mt-1.5">
+                                <span class="text-xs text-navy-400">{{ formatVND(form.surcharge_adult_price) }}</span>
+                                <div class="flex gap-1">
+                                    <button v-for="p in surchargeAdultPresets" :key="p.value" type="button" @click="form.surcharge_adult_price = p.value" class="px-1.5 py-0.5 text-[10px] font-medium rounded transition-colors" :class="form.surcharge_adult_price == p.value ? 'bg-gold-500 text-white' : 'bg-navy-100 text-navy-500 hover:bg-gold-100 hover:text-gold-700'">{{ p.label }}</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-navy-600 mb-1">Phụ thu trẻ em</label>
+                            <input v-model="form.surcharge_child_price" type="number" step="1000" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
+                            <div class="flex items-center justify-between mt-1.5">
+                                <span class="text-xs text-navy-400">{{ formatVND(form.surcharge_child_price) }}</span>
+                                <div class="flex gap-1">
+                                    <button v-for="p in surchargeChildPresets" :key="p.value" type="button" @click="form.surcharge_child_price = p.value" class="px-1.5 py-0.5 text-[10px] font-medium rounded transition-colors" :class="form.surcharge_child_price == p.value ? 'bg-gold-500 text-white' : 'bg-navy-100 text-navy-500 hover:bg-gold-100 hover:text-gold-700'">{{ p.label }}</button>
+                                </div>
+                            </div>
+                        </div>
                     </div>
-                    <div>
-                        <label class="block text-sm font-medium text-navy-600 mb-1">Giá cuối tuần (VNĐ)</label>
-                        <input v-model="form.price_weekend" type="number" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-navy-600 mb-1">Giá ngày lễ (VNĐ)</label>
-                        <input v-model="form.price_holiday" type="number" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-navy-600 mb-1">Phụ thu người lớn</label>
-                        <input v-model="form.surcharge_adult_price" type="number" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-navy-600 mb-1">Phụ thu trẻ em</label>
-                        <input v-model="form.surcharge_child_price" type="number" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
-                    </div>
-                </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6 pt-6 border-t border-navy-100">
-                    <div>
-                        <label class="block text-sm font-medium text-navy-600 mb-1">Giờ check-in</label>
-                        <input v-model="form.checkin_time" type="time" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-navy-600 mb-1">Giờ check-out</label>
-                        <input v-model="form.checkout_time" type="time" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6 pt-6 border-t border-navy-100">
+                        <div>
+                            <label class="block text-sm font-medium text-navy-600 mb-1">Giờ check-in</label>
+                            <input v-model="form.checkin_time" type="time" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-navy-600 mb-1">Giờ check-out</label>
+                            <input v-model="form.checkout_time" type="time" class="w-full px-4 py-2.5 rounded-lg border border-navy-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500" />
+                        </div>
                     </div>
                 </div>
             </div>
@@ -436,7 +523,18 @@ function submit() {
                     <h3 class="text-lg font-display font-bold text-navy-700 mb-6">Tiện nghi phòng</h3>
 
                     <div v-for="category in amenityCategories" :key="category.id" class="mb-6 last:mb-0">
-                        <h4 class="text-sm font-semibold text-navy-600 mb-3 pb-2 border-b border-navy-100">{{ category.name?.vi || category.name }}</h4>
+                        <div class="flex items-center justify-between mb-3 pb-2 border-b border-navy-100">
+                            <h4 class="text-sm font-semibold text-navy-600">{{ category.name?.vi || category.name }}</h4>
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                <input
+                                    type="checkbox"
+                                    :checked="isAllFacilitiesSelected(category.id)"
+                                    @change="toggleAllFacilities(category.id)"
+                                    class="rounded border-navy-300 text-gold-500 focus:ring-gold-500"
+                                />
+                                <span class="text-xs font-medium text-navy-500">Chọn tất cả</span>
+                            </label>
+                        </div>
                         <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
                             <label
                                 v-for="facility in facilitiesByCategory(category.id)"
@@ -458,7 +556,18 @@ function submit() {
 
                 <!-- Features -->
                 <div class="bg-white rounded-xl shadow-sm p-6">
-                    <h3 class="text-lg font-display font-bold text-navy-700 mb-6">Đặc điểm nổi bật</h3>
+                    <div class="flex items-center justify-between mb-6">
+                        <h3 class="text-lg font-display font-bold text-navy-700">Đặc điểm nổi bật</h3>
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input
+                                type="checkbox"
+                                :checked="isAllFeaturesSelected()"
+                                @change="toggleAllFeatures()"
+                                class="rounded border-navy-300 text-gold-500 focus:ring-gold-500"
+                            />
+                            <span class="text-xs font-medium text-navy-500">Chọn tất cả</span>
+                        </label>
+                    </div>
                     <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
                         <label
                             v-for="feature in features"
@@ -479,7 +588,18 @@ function submit() {
 
                 <!-- Paid Services -->
                 <div class="bg-white rounded-xl shadow-sm p-6">
-                    <h3 class="text-lg font-display font-bold text-navy-700 mb-6">Dịch vụ có phí</h3>
+                    <div class="flex items-center justify-between mb-6">
+                        <h3 class="text-lg font-display font-bold text-navy-700">Dịch vụ có phí</h3>
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input
+                                type="checkbox"
+                                :checked="isAllPaidServicesSelected()"
+                                @change="toggleAllPaidServices()"
+                                class="rounded border-navy-300 text-gold-500 focus:ring-gold-500"
+                            />
+                            <span class="text-xs font-medium text-navy-500">Chọn tất cả</span>
+                        </label>
+                    </div>
                     <div class="space-y-3">
                         <div
                             v-for="service in paidServices"
