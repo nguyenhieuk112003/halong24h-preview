@@ -110,10 +110,11 @@ function getDisplayPrice(cruise) {
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                    <div
+                    <Link
                         v-for="cruise in cruises"
                         :key="cruise.id"
-                        class="group bg-white rounded-2xl overflow-hidden shadow-luxury hover:shadow-luxury-hover transition-all duration-500 hover:-translate-y-2"
+                        :href="`/cruises/${cruise.slug || cruise.id}`"
+                        class="group bg-white rounded-2xl overflow-hidden shadow-luxury hover:shadow-luxury-hover transition-all duration-500 hover:-translate-y-2 block"
                     >
                         <!-- Image -->
                         <div class="relative h-56 md:h-60 overflow-hidden">
@@ -205,15 +206,14 @@ function getDisplayPrice(cruise) {
                             </div>
 
                             <!-- CTA -->
-                            <Link
-                                :href="`/cruises/${cruise.slug || cruise.id}`"
-                                class="flex items-center justify-center gap-2 w-full text-gold-600 text-sm font-semibold border border-gold-500/30 rounded-full px-6 py-2.5 hover:bg-gold-50 hover:border-gold-500/50 transition-all duration-300"
+                            <span
+                                class="flex items-center justify-center gap-2 w-full text-gold-600 text-sm font-semibold border border-gold-500/30 rounded-full px-6 py-2.5 group-hover:bg-gold-50 group-hover:border-gold-500/50 transition-all duration-300"
                             >
                                 <span>&rarr;</span>
                                 {{ t('view_details') }}
-                            </Link>
+                            </span>
                         </div>
-                    </div>
+                    </Link>
                 </div>
 
                 <!-- Empty State -->

@@ -3,6 +3,10 @@ import { ref, onMounted, onUnmounted } from 'vue';
 import { Link, usePage, router } from '@inertiajs/vue3';
 import { useLocale } from '@/Composables/useLocale';
 
+const props = defineProps({
+    solidHeader: { type: Boolean, default: false },
+});
+
 const { t, locale, switchLocale } = useLocale();
 const page = usePage();
 
@@ -48,7 +52,7 @@ onUnmounted(() => {
     <!-- Navbar -->
     <nav
         class="fixed top-0 left-0 right-0 z-50 transition-all duration-500"
-        :class="isScrolled
+        :class="(isScrolled || solidHeader)
             ? 'bg-navy-500/95 backdrop-blur-md shadow-lg py-2'
             : 'bg-transparent py-4'"
     >

@@ -235,10 +235,11 @@ const filteredRoomTypes = computed(() => {
 
                     <!-- Room Cards -->
                     <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6" v-if="rooms.data.length">
-                        <div
+                        <Link
                             v-for="room in rooms.data"
                             :key="room.id"
-                            class="group bg-white rounded-2xl overflow-hidden shadow-luxury hover:shadow-luxury-hover transition-all duration-500 hover:-translate-y-1"
+                            :href="`/rooms/${room.slug}`"
+                            class="group bg-white rounded-2xl overflow-hidden shadow-luxury hover:shadow-luxury-hover transition-all duration-500 hover:-translate-y-1 block"
                         >
                             <!-- Image -->
                             <div class="relative h-52 overflow-hidden">
@@ -292,18 +293,17 @@ const filteredRoomTypes = computed(() => {
                                         <span class="text-sm font-bold text-navy-600">{{ Number(room.reviews_avg_rating).toFixed(1) }}</span>
                                         <span class="text-xs text-navy-400">({{ room.reviews_count }})</span>
                                     </div>
-                                    <Link
-                                        :href="`/rooms/${room.slug}`"
-                                        class="inline-flex items-center text-gold-600 font-semibold text-sm hover:text-gold-700 transition-colors"
+                                    <span
+                                        class="inline-flex items-center text-gold-600 font-semibold text-sm group-hover:text-gold-700 transition-colors"
                                     >
                                         {{ t('view_details') }}
-                                        <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <svg class="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
                                         </svg>
-                                    </Link>
+                                    </span>
                                 </div>
                             </div>
-                        </div>
+                        </Link>
                     </div>
 
                     <!-- Empty State -->

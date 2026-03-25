@@ -108,15 +108,19 @@ const groupedFacilities = computed(() => {
         <meta name="description" :content="tr(room.description)" />
     </Head>
 
-    <GuestLayout>
+    <GuestLayout :solid-header="true">
         <!-- ========================================
              HERO IMAGE GALLERY
              ======================================== -->
         <section class="pt-20">
             <div class="max-w-7xl mx-auto px-4 py-8">
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div :class="images.length > 1 ? 'grid grid-cols-1 lg:grid-cols-2 gap-4' : ''">
                     <!-- Main Image -->
-                    <div class="relative h-80 md:h-[480px] rounded-2xl overflow-hidden cursor-pointer group" @click="openLightbox(selectedImageIndex)">
+                    <div
+                        class="relative rounded-2xl overflow-hidden cursor-pointer group"
+                        :class="images.length > 1 ? 'h-80 md:h-[480px]' : 'h-80 md:h-[560px]'"
+                        @click="openLightbox(selectedImageIndex)"
+                    >
                         <img
                             :src="mainImage"
                             :alt="getRoomName(room)"
@@ -129,8 +133,8 @@ const groupedFacilities = computed(() => {
                         </div>
                     </div>
 
-                    <!-- Thumbnail Grid -->
-                    <div class="grid grid-cols-2 gap-4">
+                    <!-- Thumbnail Grid (only when multiple images) -->
+                    <div v-if="images.length > 1" class="grid grid-cols-2 gap-4">
                         <div
                             v-for="(img, index) in images.slice(0, 4)"
                             :key="img.id || index"
@@ -484,10 +488,11 @@ const groupedFacilities = computed(() => {
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                    <div
+                    <Link
                         v-for="r in relatedRooms"
                         :key="r.id"
-                        class="group bg-white rounded-2xl overflow-hidden shadow-luxury hover:shadow-luxury-hover transition-all duration-500 hover:-translate-y-2"
+                        :href="`/rooms/${r.slug}`"
+                        class="group bg-white rounded-2xl overflow-hidden shadow-luxury hover:shadow-luxury-hover transition-all duration-500 hover:-translate-y-2 block"
                     >
                         <div class="relative h-52 overflow-hidden">
                             <img
@@ -526,15 +531,14 @@ const groupedFacilities = computed(() => {
                                     {{ r.adult }} {{ t('guests') }}
                                 </span>
                             </div>
-                            <Link
-                                :href="`/rooms/${r.slug}`"
-                                class="inline-flex items-center text-gold-600 font-semibold text-sm hover:text-gold-700 transition-colors"
+                            <span
+                                class="inline-flex items-center text-gold-600 font-semibold text-sm group-hover:text-gold-700 transition-colors"
                             >
                                 {{ t('view_details') }}
-                                <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-                            </Link>
+                                <svg class="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                            </span>
                         </div>
-                    </div>
+                    </Link>
                 </div>
             </div>
         </section>

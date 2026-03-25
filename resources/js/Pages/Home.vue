@@ -200,10 +200,11 @@ function handleSearch() {
 
                 <!-- Room Cards -->
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                    <div
+                    <Link
                         v-for="room in featuredRooms"
                         :key="room.id"
-                        class="group bg-cream-50 rounded-2xl overflow-hidden shadow-luxury hover:shadow-luxury-hover transition-all duration-500 hover:-translate-y-2"
+                        :href="`/rooms/${room.slug || room.id}`"
+                        class="group bg-cream-50 rounded-2xl overflow-hidden shadow-luxury hover:shadow-luxury-hover transition-all duration-500 hover:-translate-y-2 block"
                     >
                         <!-- Image -->
                         <div class="relative h-64 overflow-hidden">
@@ -247,17 +248,16 @@ function handleSearch() {
                                 </span>
                             </div>
 
-                            <Link
-                                :href="`/rooms/${room.slug || room.id}`"
-                                class="inline-flex items-center text-gold-600 font-semibold text-sm hover:text-gold-700 transition-colors group/link"
+                            <span
+                                class="inline-flex items-center text-gold-600 font-semibold text-sm group-hover:text-gold-700 transition-colors"
                             >
                                 {{ t('view_details') }}
-                                <svg class="w-4 h-4 ml-1 group-hover/link:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <svg class="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
                                 </svg>
-                            </Link>
+                            </span>
                         </div>
-                    </div>
+                    </Link>
                 </div>
 
                 <!-- View All -->
@@ -287,10 +287,11 @@ function handleSearch() {
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                    <div
+                    <Link
                         v-for="cruise in cruises"
                         :key="cruise.id"
-                        class="group bg-white/5 backdrop-blur-sm border border-white/10 rounded-2xl overflow-hidden hover:bg-white/10 transition-all duration-500 hover:-translate-y-2"
+                        :href="`/cruises/${cruise.slug || cruise.id}`"
+                        class="group bg-white/5 backdrop-blur-sm border border-white/10 rounded-2xl overflow-hidden hover:bg-white/10 transition-all duration-500 hover:-translate-y-2 block"
                     >
                         <div class="relative h-56 overflow-hidden">
                             <img
@@ -316,17 +317,16 @@ function handleSearch() {
                             <p class="text-white/50 text-sm mb-4 line-clamp-2">
                                 {{ cruise.desc?.[isVi ? 'vi' : 'en'] || cruise.desc?.vi || '' }}
                             </p>
-                            <Link
-                                :href="`/cruises/${cruise.slug || cruise.id}`"
-                                class="inline-flex items-center text-gold-400 font-semibold text-sm hover:text-gold-300 transition-colors"
+                            <span
+                                class="inline-flex items-center text-gold-400 font-semibold text-sm group-hover:text-gold-300 transition-colors"
                             >
                                 {{ t('view_details') }}
-                                <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <svg class="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
                                 </svg>
-                            </Link>
+                            </span>
                         </div>
-                    </div>
+                    </Link>
                 </div>
 
                 <div class="text-center mt-12">
