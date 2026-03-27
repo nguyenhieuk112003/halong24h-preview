@@ -273,10 +273,6 @@ function submitBooking() {
                                     <span class="text-navy-400">{{ t('area') }}</span>
                                     <span class="text-navy-600 font-medium">{{ room.area }}m²</span>
                                 </div>
-                                <div v-if="room.bedroom_count" class="flex items-center justify-between">
-                                    <span class="text-navy-400">{{ t('bedrooms') }}</span>
-                                    <span class="text-navy-600 font-medium">{{ room.bedroom_count }}</span>
-                                </div>
                                 <div class="flex items-center justify-between">
                                     <span class="text-navy-400">{{ t('max_guests') }}</span>
                                     <span class="text-navy-600 font-medium">{{ room.adult }}</span>

@@ -26,6 +26,13 @@ const searchForm = ref({
 function handleSearch() {
     router.get('/rooms', searchForm.value);
 }
+
+function tr(obj, fallback = '') {
+    if (!obj) return fallback;
+    if (typeof obj === 'string') return obj;
+    const locale = isVi.value ? 'vi' : 'en';
+    return obj[locale] || obj['vi'] || fallback;
+}
 </script>
 
 <template>
@@ -228,19 +235,15 @@ function handleSearch() {
                         <!-- Content -->
                         <div class="p-6">
                             <h3 class="font-display text-xl font-bold text-navy-600 mb-2 group-hover:text-gold-600 transition-colors">
-                                {{ room.name }}
+                                {{ tr(room.name) }}
                             </h3>
-                            <p class="text-navy-400 text-sm mb-4">{{ room.building }}</p>
+                            <p class="text-navy-400 text-sm mb-4">{{ tr(room.building?.name) }}</p>
 
                             <!-- Specs -->
                             <div class="flex items-center gap-4 text-sm text-navy-400 mb-4">
                                 <span class="flex items-center gap-1">
                                     <svg class="w-4 h-4 text-gold-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
                                     {{ room.area }}m²
-                                </span>
-                                <span class="flex items-center gap-1">
-                                    <svg class="w-4 h-4 text-gold-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 19h16M4 15h16M4 11h16M4 7h16"/></svg>
-                                    {{ room.bedroom_count }} {{ t('bedrooms') }}
                                 </span>
                                 <span class="flex items-center gap-1">
                                     <svg class="w-4 h-4 text-gold-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
