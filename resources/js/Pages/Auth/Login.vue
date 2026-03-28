@@ -31,9 +31,7 @@ function submit() {
             <!-- Logo -->
             <div class="text-center mb-8">
                 <Link href="/" class="inline-flex items-center gap-3 group">
-                    <div class="w-12 h-12 rounded-full bg-gold-500 flex items-center justify-center text-white font-display font-bold text-xl group-hover:bg-gold-400 transition-colors">
-                        H
-                    </div>
+                    <img src="/images/logo.png" alt="HaLong24h" class="w-12 h-12 rounded-full group-hover:opacity-90 transition-opacity" />
                     <div>
                         <span class="text-white font-display text-2xl font-bold tracking-wide">HaLong</span>
                         <span class="text-gold-400 font-display text-2xl font-bold">24h</span>

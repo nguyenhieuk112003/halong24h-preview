@@ -51,9 +51,7 @@ function logout() {
             <!-- Brand -->
             <div class="h-16 flex items-center justify-between px-6 bg-navy-800">
                 <Link href="/admin" class="flex items-center gap-2">
-                    <div class="w-8 h-8 rounded-full bg-gold-500 flex items-center justify-center text-white font-display font-bold text-sm">
-                        H
-                    </div>
+                    <img src="/images/logo.png" alt="HaLong24h" class="w-8 h-8 rounded-full" />
                     <span class="font-display text-lg font-bold">
                         HaLong<span class="text-gold-400">24h</span>
                     </span>

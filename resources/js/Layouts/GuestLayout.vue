@@ -60,9 +60,7 @@ onUnmounted(() => {
             <div class="flex items-center justify-between">
                 <!-- Logo -->
                 <Link href="/" class="flex items-center gap-3 group">
-                    <div class="w-10 h-10 rounded-full bg-gold-500 flex items-center justify-center text-white font-display font-bold text-lg group-hover:bg-gold-400 transition-colors">
-                        H
-                    </div>
+                    <img src="/images/logo.png" alt="HaLong24h" class="w-10 h-10 rounded-full group-hover:opacity-90 transition-opacity" />
                     <div>
                         <span class="text-white font-display text-xl font-bold tracking-wide">HaLong</span>
                         <span class="text-gold-400 font-display text-xl font-bold">24h</span>
@@ -264,13 +262,7 @@ onUnmounted(() => {
                 <!-- Brand -->
                 <div>
                     <div class="flex items-center gap-3 mb-4">
-                        <div class="w-10 h-10 rounded-full bg-gold-500 flex items-center justify-center text-white font-display font-bold text-lg">
-                            H
-                        </div>
-                        <div>
-                            <span class="font-display text-xl font-bold">HaLong</span>
-                            <span class="text-gold-400 font-display text-xl font-bold">24h</span>
-                        </div>
+                        <img src="/images/logo-full.png" alt="HaLong24h" class="h-14" />
                     </div>
                     <p class="text-white/60 text-sm leading-relaxed">
                         {{ t('footer_about') }}
