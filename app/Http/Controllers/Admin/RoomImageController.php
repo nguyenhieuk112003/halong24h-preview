@@ -7,43 +7,55 @@ use App\Http\Requests\Admin\StoreRoomImageRequest;
 use App\Http\Requests\Admin\ReorderRoomImageRequest;
 use App\Models\Room;
 use App\Models\RoomImage;
-use Illuminate\Support\Facades\File;
-use Illuminate\Support\Str;
+use App\Services\CloudinaryService;
 
 class RoomImageController extends Controller
 {
+    public function __construct(private CloudinaryService $cloudinary)
+    {
+    }
+
     public function store(StoreRoomImageRequest $request, Room $room)
     {
-        $destPath = public_path('storage/rooms');
-        File::ensureDirectoryExists($destPath);
+        set_time_limit(120);
 
-        $uploaded = [];
+        try {
+            $uploaded = [];
 
-        foreach ($request->file('images') as $file) {
-            $filename = Str::uuid() . '.' . $file->getClientOriginalExtension();
-            $file->move($destPath, $filename);
+            foreach ($request->file('images') as $file) {
+                $result = $this->cloudinary->upload($file, 'rooms');
 
-            $relativePath = 'rooms/' . $filename;
-            $maxSort = $room->images()->max('sort_order') ?? 0;
-            $isFirst = $room->images()->count() === 0 && empty($uploaded);
+                $maxSort = $room->images()->max('sort_order') ?? 0;
+                $isFirst = $room->images()->count() === 0 && empty($uploaded);
 
-            $image = $room->images()->create([
-                'image' => $relativePath,
-                'is_thumb' => $isFirst,
-                'sort_order' => $maxSort + 1,
-                'caption' => null,
+                $image = $room->images()->create([
+                    'image' => $result['url'],
+                    'is_thumb' => $isFirst,
+                    'sort_order' => $maxSort + 1,
+                    'caption' => null,
+                ]);
+
+                $uploaded[] = [
+                    'id' => $image->id,
+                    'image' => $image->image,
+                    'url' => $image->image,
+                    'is_thumb' => $image->is_thumb,
+                    'sort_order' => $image->sort_order,
+                ];
+            }
+
+            return response()->json(['images' => $uploaded]);
+        } catch (\Throwable $e) {
+            \Log::error('RoomImage upload failed', [
+                'error' => $e->getMessage(),
+                'file' => $e->getFile() . ':' . $e->getLine(),
+                'trace' => $e->getTraceAsString(),
             ]);
 
-            $uploaded[] = [
-                'id' => $image->id,
-                'image' => $image->image,
-                'url' => asset('storage/' . $relativePath),
-                'is_thumb' => $image->is_thumb,
-                'sort_order' => $image->sort_order,
-            ];
+            return response()->json([
+                'message' => 'Upload failed: ' . $e->getMessage(),
+            ], 500);
         }
-
-        return response()->json(['images' => $uploaded]);
     }
 
     public function destroy(Room $room, RoomImage $image)
@@ -52,10 +64,8 @@ class RoomImageController extends Controller
             abort(403);
         }
 
-        $filePath = public_path('storage/' . $image->image);
-        if (File::exists($filePath)) {
-            File::delete($filePath);
-        }
+        // Delete from Cloudinary
+        $this->cloudinary->delete($image->image);
 
         $wasThumb = $image->is_thumb;
         $image->delete();

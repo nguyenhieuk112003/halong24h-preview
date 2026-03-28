@@ -6,11 +6,16 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreCruiseRequest;
 use App\Http\Requests\Admin\UpdateCruiseRequest;
 use App\Models\Cruise;
+use App\Services\CloudinaryService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
 class CruiseController extends Controller
 {
+    public function __construct(private CloudinaryService $cloudinary)
+    {
+    }
+
     public function index(Request $request)
     {
         $cruises = Cruise::withCount('cabins')
@@ -93,8 +98,8 @@ class CruiseController extends Controller
     private function handleImageUpload(array $data, $request): array
     {
         if ($request->hasFile('image_file')) {
-            $path = $request->file('image_file')->store('cruises', 'public');
-            $data['image'] = '/storage/' . $path;
+            $result = $this->cloudinary->upload($request->file('image_file'), 'cruises');
+            $data['image'] = $result['url'];
         }
         unset($data['image_file']);
 

@@ -65,7 +65,7 @@ class RoomController extends Controller
         $roomData['images'] = $room->images->map(fn($img) => [
             'id' => $img->id,
             'image' => $img->image,
-            'url' => str_starts_with($img->image, 'http') ? $img->image : asset('storage/' . $img->image),
+            'url' => $img->image,
             'is_thumb' => $img->is_thumb,
             'sort_order' => $img->sort_order,
             'caption' => $img->caption,

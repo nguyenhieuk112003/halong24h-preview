@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\ReviewController;
 use App\Http\Controllers\Admin\MessageController;
 use App\Http\Controllers\Admin\SettingController;
+use App\Http\Controllers\Admin\ImageUploadController;
 use App\Http\Controllers\Admin\TranslateController;
 use Illuminate\Support\Facades\Route;
 
@@ -71,4 +72,7 @@ Route::prefix('admin')->middleware(['auth', 'admin'])->name('admin.')->group(fun
     // Translation
     Route::post('translate', [TranslateController::class, 'translate'])->name('translate');
     Route::post('translate/batch', [TranslateController::class, 'translateBatch'])->name('translate.batch');
+
+    // Image Upload (generic — for carousel, services, blog, etc.)
+    Route::post('upload-image', [ImageUploadController::class, 'store'])->name('upload-image');
 });
