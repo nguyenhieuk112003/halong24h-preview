@@ -211,41 +211,46 @@ function tr(obj, fallback = '') {
                         v-for="room in featuredRooms"
                         :key="room.id"
                         :href="`/rooms/${room.slug || room.id}`"
-                        class="group bg-cream-50 rounded-2xl overflow-hidden shadow-luxury hover:shadow-luxury-hover transition-all duration-500 hover:-translate-y-2 block"
+                        class="group bg-white rounded-2xl overflow-hidden shadow-luxury hover:shadow-luxury-hover transition-all duration-500 hover:-translate-y-2 block"
                     >
                         <!-- Image -->
                         <div class="relative h-64 overflow-hidden">
                             <img
                                 :src="room.thumbnail || 'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=800'"
-                                :alt="room.name"
+                                :alt="tr(room.name)"
                                 class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
                             />
+                            <div class="absolute inset-0 bg-gradient-to-t from-navy-900/60 via-transparent to-transparent"></div>
                             <div class="absolute top-4 left-4">
-                                <span class="bg-gold-500 text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">
-                                    {{ room.property_type }}
+                                <span class="bg-white/90 backdrop-blur-sm text-navy-700 text-xs font-bold px-3 py-1.5 rounded-full uppercase tracking-wider shadow-sm">
+                                    {{ tr(room.property_type?.name) }}
                                 </span>
                             </div>
                             <div class="absolute bottom-4 right-4">
-                                <span class="bg-navy-500/90 backdrop-blur-sm text-white text-sm font-bold px-4 py-2 rounded-lg">
-                                    {{ formatPrice(room.price) }}<span class="text-gold-300 text-xs font-normal">/{{ t('night') }}</span>
+                                <span class="bg-gold-500 text-white text-sm font-bold px-4 py-2 rounded-lg whitespace-nowrap shadow-lg">
+                                    {{ formatPrice(room.price) }}<span class="text-gold-100 text-xs font-normal">/{{ t('night') }}</span>
                                 </span>
                             </div>
                         </div>
 
                         <!-- Content -->
-                        <div class="p-6">
-                            <h3 class="font-display text-xl font-bold text-navy-600 mb-2 group-hover:text-gold-600 transition-colors">
+                        <div class="p-5">
+                            <!-- Room Name -->
+                            <h3 class="font-display text-lg font-bold text-navy-600 mb-2 group-hover:text-gold-600 transition-colors line-clamp-1">
                                 {{ tr(room.name) }}
                             </h3>
-                            <p class="text-navy-400 text-sm mb-4">{{ tr(room.building?.name) }}</p>
 
                             <!-- Specs -->
                             <div class="flex items-center gap-4 text-sm text-navy-400 mb-4">
-                                <span class="flex items-center gap-1">
-                                    <svg class="w-4 h-4 text-gold-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
+                                <span v-if="room.area" class="flex items-center gap-1.5">
+                                    <svg class="w-4 h-4 text-gold-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5v-4m0 4h-4m4 0l-5-5"/></svg>
                                     {{ room.area }}m²
                                 </span>
-                                <span class="flex items-center gap-1">
+                                <span v-if="room.bedroom_count" class="flex items-center gap-1.5">
+                                    <svg class="w-4 h-4 text-gold-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-4 0h4"/></svg>
+                                    {{ room.bedroom_count }} {{ t('bedrooms') || 'PN' }}
+                                </span>
+                                <span class="flex items-center gap-1.5">
                                     <svg class="w-4 h-4 text-gold-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                                     {{ room.adult }} {{ t('guests') }}
                                 </span>

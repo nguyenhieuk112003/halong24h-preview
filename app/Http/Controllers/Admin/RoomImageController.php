@@ -15,41 +15,38 @@ class RoomImageController extends Controller
     {
     }
 
-    public function store(StoreRoomImageRequest $request, Room $room)
+    public function store(\Illuminate\Http\Request $request, Room $room)
     {
-        set_time_limit(120);
+        $request->validate([
+            'image' => 'required|image|mimes:jpg,jpeg,png,webp|max:25600',
+        ]);
 
         try {
-            $uploaded = [];
+            $result = $this->cloudinary->upload($request->file('image'), 'rooms');
 
-            foreach ($request->file('images') as $file) {
-                $result = $this->cloudinary->upload($file, 'rooms');
+            $maxSort = $room->images()->max('sort_order') ?? 0;
+            $isFirst = $room->images()->count() === 0;
 
-                $maxSort = $room->images()->max('sort_order') ?? 0;
-                $isFirst = $room->images()->count() === 0 && empty($uploaded);
+            $image = $room->images()->create([
+                'image' => $result['url'],
+                'is_thumb' => $isFirst,
+                'sort_order' => $maxSort + 1,
+                'caption' => null,
+            ]);
 
-                $image = $room->images()->create([
-                    'image' => $result['url'],
-                    'is_thumb' => $isFirst,
-                    'sort_order' => $maxSort + 1,
-                    'caption' => null,
-                ]);
-
-                $uploaded[] = [
+            return response()->json([
+                'image' => [
                     'id' => $image->id,
                     'image' => $image->image,
                     'url' => $image->image,
                     'is_thumb' => $image->is_thumb,
                     'sort_order' => $image->sort_order,
-                ];
-            }
-
-            return response()->json(['images' => $uploaded]);
+                ],
+            ]);
         } catch (\Throwable $e) {
             \Log::error('RoomImage upload failed', [
                 'error' => $e->getMessage(),
                 'file' => $e->getFile() . ':' . $e->getLine(),
-                'trace' => $e->getTraceAsString(),
             ]);
 
             return response()->json([

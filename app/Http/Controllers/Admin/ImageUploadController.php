@@ -19,7 +19,7 @@ class ImageUploadController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'image' => 'required|image|mimes:jpg,jpeg,png,webp,gif|max:5120',
+            'image' => 'required|image|mimes:jpg,jpeg,png,webp,gif|max:25600',
             'folder' => 'nullable|string|in:carousels,services,blogs,general',
         ]);
 

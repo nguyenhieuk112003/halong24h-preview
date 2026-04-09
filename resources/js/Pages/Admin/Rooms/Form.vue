@@ -42,32 +42,98 @@ function onDrop(event) {
     if (files.length) uploadImages(files);
 }
 
+const uploadTotal = ref(0);
+const uploadDone = ref(0);
+
+function compressImage(file, maxWidth = 1920, quality = 0.82) {
+    return new Promise((resolve) => {
+        if (file.size < 200 * 1024) {
+            resolve(file);
+            return;
+        }
+
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+            URL.revokeObjectURL(url);
+
+            let { width, height } = img;
+            if (width > maxWidth) {
+                height = Math.round((height * maxWidth) / width);
+                width = maxWidth;
+            }
+
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+
+            canvas.toBlob(
+                (blob) => {
+                    if (blob && blob.size < file.size) {
+                        resolve(new File([blob], file.name.replace(/\.\w+$/, '.webp'), { type: 'image/webp' }));
+                    } else {
+                        resolve(file);
+                    }
+                },
+                'image/webp',
+                quality,
+            );
+        };
+        img.onerror = () => {
+            URL.revokeObjectURL(url);
+            resolve(file);
+        };
+        img.src = url;
+    });
+}
+
+async function uploadSingleImage(file) {
+    const compressed = await compressImage(file);
+    const formData = new FormData();
+    formData.append('image', compressed);
+
+    const response = await axios.post(`/admin/rooms/${props.room.slug}/images`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return response.data.image;
+}
+
 async function uploadImages(files) {
     if (!props.room?.slug) return;
 
     uploading.value = true;
+    uploadTotal.value = files.length;
+    uploadDone.value = 0;
     uploadProgress.value = 0;
 
-    const formData = new FormData();
-    for (const file of files) {
-        formData.append('images[]', file);
+    const fileArray = Array.from(files);
+    const errors = [];
+    const concurrency = 3;
+
+    for (let i = 0; i < fileArray.length; i += concurrency) {
+        const batch = fileArray.slice(i, i + concurrency);
+        const results = await Promise.allSettled(batch.map(f => uploadSingleImage(f)));
+
+        for (const result of results) {
+            uploadDone.value++;
+            uploadProgress.value = Math.round((uploadDone.value * 100) / uploadTotal.value);
+
+            if (result.status === 'fulfilled' && result.value) {
+                roomImages.value.push(result.value);
+            } else if (result.status === 'rejected') {
+                errors.push(result.reason?.response?.data?.message || 'Upload that bai');
+            }
+        }
     }
 
-    try {
-        const response = await axios.post(`/admin/rooms/${props.room.slug}/images`, formData, {
-            headers: { 'Content-Type': 'multipart/form-data' },
-            onUploadProgress: (e) => {
-                uploadProgress.value = Math.round((e.loaded * 100) / e.total);
-            },
-        });
-        roomImages.value.push(...response.data.images);
-    } catch (error) {
-        const msg = error.response?.data?.message || 'Upload that bai!';
-        alert(msg);
-    } finally {
-        uploading.value = false;
-        uploadProgress.value = 0;
+    if (errors.length > 0) {
+        alert(`${errors.length}/${fileArray.length} anh upload that bai!`);
     }
+
+    uploading.value = false;
+    uploadProgress.value = 0;
 }
 
 async function deleteImage(image) {
@@ -660,7 +726,7 @@ function submit() {
                         <p class="text-sm font-medium" :class="dragOver ? 'text-gold-600' : 'text-navy-500'">
                             Kéo thả ảnh vào đây hoặc click để chọn
                         </p>
-                        <p class="text-xs text-navy-400 mt-1">JPG, PNG, WEBP - Tối đa 5MB mỗi ảnh</p>
+                        <p class="text-xs text-navy-400 mt-1">JPG, PNG, WEBP - Tối đa 25MB mỗi ảnh (tự động nén trước khi upload)</p>
                     </div>
 
                     <!-- Upload progress -->
@@ -671,7 +737,7 @@ function submit() {
                             </div>
                             <span class="text-sm text-navy-500 font-medium">{{ uploadProgress }}%</span>
                         </div>
-                        <p class="text-xs text-navy-400 mt-1">Đang tải ảnh lên...</p>
+                        <p class="text-xs text-navy-400 mt-1">Đang tải ảnh lên... ({{ uploadDone }}/{{ uploadTotal }})</p>
                     </div>
 
                     <!-- Image grid -->

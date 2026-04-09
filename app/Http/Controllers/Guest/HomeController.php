@@ -21,13 +21,12 @@ class HomeController extends Controller
             ->limit(6)
             ->get()
             ->map(function ($room) {
-                $locale = app()->getLocale();
                 return [
                     'id' => $room->id,
-                    'name' => $room->{"name_{$locale}"} ?? $room->name_vi,
+                    'name' => $room->getTranslations('name'),
                     'slug' => $room->slug,
-                    'building' => $room->building ? ($room->building->{"name_{$locale}"} ?? $room->building->name_vi) : '',
-                    'property_type' => $room->propertyType ? ($room->propertyType->{"name_{$locale}"} ?? $room->propertyType->name_vi) : '',
+                    'building' => $room->building ? ['name' => $room->building->getTranslations('name')] : null,
+                    'property_type' => $room->propertyType ? ['name' => $room->propertyType->getTranslations('name')] : null,
                     'price' => $room->price,
                     'area' => $room->area,
                     'bedroom_count' => $room->bedroom_count,

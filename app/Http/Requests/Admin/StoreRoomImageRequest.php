@@ -15,7 +15,7 @@ class StoreRoomImageRequest extends FormRequest
     {
         return [
             'images' => 'required|array',
-            'images.*' => 'image|mimes:jpg,jpeg,png,webp|max:5120',
+            'images.*' => 'image|mimes:jpg,jpeg,png,webp|max:25600',
         ];
     }
 }

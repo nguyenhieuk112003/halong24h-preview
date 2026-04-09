@@ -232,7 +232,7 @@ function submit() {
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
                                 </svg>
                                 <p class="text-sm text-navy-500 font-medium">Click để chọn ảnh</p>
-                                <p class="text-xs text-navy-400 mt-1">JPG, PNG, WEBP - Tối đa 5MB</p>
+                                <p class="text-xs text-navy-400 mt-1">JPG, PNG, WEBP - Tối đa 25MB (tự động nén)</p>
                             </div>
                             <div v-if="imagePreview || (!form.image_file && form.image)" class="mt-3 flex items-center gap-3">
                                 <img :src="imagePreview || form.image" alt="Preview" class="w-40 h-28 rounded-lg object-cover border border-navy-100" />
