@@ -39,7 +39,7 @@ return new class extends Migration
             $table->softDeletes();
         });
 
-        Schema::create('blog_post_blog_post_tags', function (Blueprint $table) {
+        Schema::create('blog_post_tags', function (Blueprint $table) {
             $table->id();
             $table->json('name'); // translatable
             $table->string('slug')->unique();
@@ -56,7 +56,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::dropIfExists('blog_post_blog_post_tag');
-        Schema::dropIfExists('blog_post_blog_post_tags');
+        Schema::dropIfExists('blog_post_tags');
         Schema::dropIfExists('blog_posts');
         Schema::dropIfExists('blog_categories');
     }
