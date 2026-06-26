@@ -1190,95 +1190,126 @@
         // 2. MODULE: GỌI API (Có fallback Mock Data chất lượng cao)
         // ==========================================
         async function fetchRoomData(identifier) {
-            if (serverRoomData) {
+            // Nếu data truyền từ server có sẵn và KHÔNG phải là mock fallback (tức là không phải có code VL001 của mock)
+            if (serverRoomData && serverRoomData.code !== 'VL001') {
                 return serverRoomData;
             }
             try {
-                // Thử kết nối API thật
-                const response = await fetch(`http://103.183.118.148:3000/properties/share/${identifier}`);
-                if (!response.ok) {
-                    if (response.status === 404) return null;
-                    throw new Error(`Lỗi server: ${response.status}`);
+                // Thử kết nối API thật trực tiếp từ client-side
+                if (identifier && identifier !== 'demo-123' && identifier !== 'error' && identifier !== 'notfound') {
+                    const response = await fetch(`https://api.halong24h.com/properties/public/${identifier}`);
+                    if (!response.ok) {
+                        if (response.status === 404) return null;
+                        throw new Error(`Lỗi server: ${response.status}`);
+                    }
+                    const resData = await response.json();
+                    if (resData.success && resData.data) {
+                        return resData.data; 
+                    }
+                    return null;
                 }
-                const resData = await response.json();
-                if (resData.success && resData.data) {
-                    return resData.data; 
-                }
-                return null;
             } catch (error) {
                 console.warn("Lỗi kết nối API thật, sử dụng Mock Data làm fallback:", error);
-                
-                // MOCK DATA ĐỂ TRANG HOẠT ĐỘNG NGAY LẬP TỨC NẾU API CHƯA CHẠY
-                await new Promise(resolve => setTimeout(resolve, 800)); // Giả lập mạng chậm 0.8s
-                
-                if (identifier === 'error') throw new Error("Mô phỏng lỗi từ máy chủ");
-                if (identifier === 'notfound') return null;
-
-                // Trả về dữ liệu giả định chất lượng cao
-                const mockResponse = {
-                  "success": true,
-                  "message": "Property share info retrieved successfully",
-                  "data": {
-                    "id": "uuid-property",
-                    "name": "Villa Hạ Long Luxury Bay View",
-                    "code": "VHL-LUXURY",
-                    "type": 0,
-                    "price": 2850000,
-                    "address": "Phường Bãi Cháy, Thành phố Hạ Long, Quảng Ninh",
-                    "latitude": 20.9511,
-                    "longitude": 107.0748,
-                    "mapLink": "https://maps.google.com/?q=Bãi+Cháy+Hạ+Long",
-                    "view": "sea",
-                    "bedrooms": 4,
-                    "bathrooms": 3,
-                    "standardGuests": 8,
-                    "maxGuests": 12,
-                    "amenities": ["Wifi tốc độ cao", "Bể bơi riêng ngoài trời", "Chỗ đỗ xe miễn phí", "Khu vực bếp BBQ", "Điều hòa trung tâm", "Tivi thông minh 4K", "Bồn tắm nằm", "Máy pha cà phê"],
-                    "description": "Biệt thự Villa Hạ Long Luxury Bay View mang đến không gian nghỉ dưỡng thượng lưu hoàn hảo. Tọa lạc tại vị trí đắc địa trên đồi Bãi Cháy, biệt thự sở hữu tầm nhìn panorama toàn cảnh tuyệt mỹ ôm trọn kỳ quan thiên nhiên thế giới Vịnh Hạ Long.\n\nĐược thiết kế tinh tế với phong cách hiện đại pha lẫn nét tân cổ điển quý phái, Villa gồm 4 phòng ngủ sang trọng tràn ngập ánh sáng tự nhiên, phòng khách lớn tiện nghi và bể bơi vô cực ngoài trời riêng tư. Đây là lựa chọn lý tưởng hàng đầu cho các chuyến du lịch gia đình cao cấp, nghỉ dưỡng nhóm bạn hoặc tổ chức các buổi tiệc nướng thân mật đầy riêng tư.",
-                    "rules": "• Quý khách vui lòng xuất trình CCCD hoặc hộ chiếu hợp lệ khi nhận phòng.\n• Vui lòng không hút thuốc lá bên trong các không gian khép kín của biệt thự.\n• Không mang theo vật nuôi, chất cấm hoặc các chất gây cháy nổ vào khuôn viên nghỉ dưỡng.\n• Hạn chế tiếng ồn lớn và giữ gìn trật tự chung sau 22:00 để tôn trọng các hộ gia đình lân cận.",
-                    "services": ["Xe đưa đón sân bay Vân Đồn/Nội Bài", "Đầu bếp nấu ăn riêng tại villa", "Setup tiệc BBQ hồ bơi", "Đặt vé tàu thăm vịnh Ha Long nhanh"],
-                    "cancellationPolicy": 0,
-                    "checkInTime": "14:00",
-                    "checkOutTime": "12:00",
-                    "isActive": true,
-                    "images": [
-                      {
-                        "id": "uuid-img-1",
-                        "propertyId": "uuid-property",
-                        "imageUrl": "https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&q=80&w=1200",
-                        "publicId": "property/uuid/img1",
-                        "isCover": true,
-                        "order": 0
-                      },
-                      {
-                        "id": "uuid-img-2",
-                        "propertyId": "uuid-property",
-                        "imageUrl": "https://images.unsplash.com/photo-1582719478250-c89402bb17cb?auto=format&fit=crop&q=80&w=1200",
-                        "publicId": "property/uuid/img2",
-                        "isCover": false,
-                        "order": 1
-                      },
-                      {
-                        "id": "uuid-img-3",
-                        "propertyId": "uuid-property",
-                        "imageUrl": "https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&q=80&w=1200",
-                        "publicId": "property/uuid/img3",
-                        "isCover": false,
-                        "order": 2
-                      },
-                      {
-                        "id": "uuid-img-4",
-                        "propertyId": "uuid-property",
-                        "imageUrl": "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&q=80&w=1200",
-                        "publicId": "property/uuid/img4",
-                        "isCover": false,
-                        "order": 3
-                      }
-                    ]
-                  }
-                };
-                return mockResponse.success ? mockResponse.data : null;
             }
+            
+            // Nếu là demo-123 hoặc lỗi mạng, trả về mock data từ serverRoomData
+            if (serverRoomData) {
+                return serverRoomData;
+            }
+
+            // MOCK DATA ĐỂ TRANG HOẠT ĐỘNG NGAY LẬP TỨC NẾU API CHƯA CHẠY HOẶC OFFLINE
+            await new Promise(resolve => setTimeout(resolve, 800)); // Giả lập mạng chậm 0.8s
+            
+            if (identifier === 'error') throw new Error("Mô phỏng lỗi từ máy chủ");
+            if (identifier === 'notfound') return null;
+
+            // Trả về dữ liệu giả định chất lượng cao làm phương án dự phòng cuối cùng
+            const mockResponse = {
+              "success": true,
+              "message": "Property share info retrieved successfully",
+              "data": {
+                "id": "uuid-property",
+                "name": "Villa Hạ Long Luxury Bay View",
+                "code": "VHL-LUXURY",
+                "type": 0,
+                "weekdayPrice": 2850000,
+                "weekendPrice": 3850000,
+                "holidayPrice": 4850000,
+                "address": "Phường Bãi Cháy, Thành phố Hạ Long, Quảng Ninh",
+                "latitude": 20.9511,
+                "longitude": 107.0748,
+                "mapLink": "https://maps.google.com/?q=Bãi+Cháy+Hạ+Long",
+                "view": "sea",
+                "bedrooms": 4,
+                "bathrooms": 3,
+                "standardGuests": 8,
+                "maxGuests": 12,
+                "isHot": true,
+                "rating": 4.92,
+                "reviewCount": 37,
+                "amenities": ["Wifi tốc độ cao", "Bể bơi riêng ngoài trời", "Chỗ đỗ xe miễn phí", "Khu vực bếp BBQ", "Điều hòa trung tâm", "Tivi thông minh 4K", "Bồn tắm nằm", "Máy pha cà phê"],
+                "description": "Biệt thự Villa Hạ Long Luxury Bay View mang đến không gian nghỉ dưỡng thượng lưu hoàn hảo. Tọa lạc tại vị trí đắc địa trên đồi Bãi Cháy, biệt thự sở hữu tầm nhìn panorama toàn cảnh tuyệt mỹ ôm trọn kỳ quan thiên nhiên thế giới Vịnh Hạ Long.\n\nĐược thiết kế tinh tế với phong cách hiện đại pha lẫn nét tân cổ điển quý phái, Villa gồm 4 phòng ngủ sang trọng tràn ngập ánh sáng tự nhiên, phòng khách lớn tiện nghi và bể bơi vô cực ngoài trời riêng tư. Đây là lựa chọn lý tưởng hàng đầu cho các chuyến du lịch gia đình cao cấp, nghỉ dưỡng nhóm bạn hoặc tổ chức các buổi tiệc nướng thân mật đầy riêng tư.",
+                "rules": "• Quý khách vui lòng xuất trình CCCD hoặc hộ chiếu hợp lệ khi nhận phòng.\n• Vui lòng không hút thuốc lá bên trong các không gian khép kín của biệt thự.\n• Không mang theo vật nuôi, chất cấm hoặc các chất gây cháy nổ vào khuôn viên nghỉ dưỡng.\n• Hạn chế tiếng ồn lớn và giữ gìn trật tự chung sau 22:00 để tôn trọng các hộ gia đình lân cận.",
+                "services": ["Xe đưa đón sân bay Vân Đồn/Nội Bài", "Đầu bếp nấu ăn riêng tại villa", "Setup tiệc BBQ hồ bơi", "Đặt vé tàu thăm vịnh Ha Long nhanh"],
+                "cancellationPolicy": 0,
+                "checkInTime": "14:00",
+                "checkOutTime": "12:00",
+                "isActive": true,
+                "ratingBreakdown": {
+                  "overall": 4.92,
+                  "cleanliness": 4.9,
+                  "location": 4.95,
+                  "amenities": 4.8,
+                  "service": 4.9,
+                  "value": 4.85,
+                  "accuracy": 4.95,
+                  "count": 37
+                },
+                "host": {
+                  "name": "Nguyễn Văn A",
+                  "avatarUrl": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&q=80&w=150",
+                  "isKycVerified": true,
+                  "memberSince": "2024-01",
+                  "totalProperties": 5,
+                  "responseRate": 98
+                },
+                "images": [
+                  {
+                    "id": "uuid-img-1",
+                    "propertyId": "uuid-property",
+                    "imageUrl": "https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&q=80&w=1200",
+                    "publicId": "property/uuid/img1",
+                    "isCover": true,
+                    "order": 0
+                  },
+                  {
+                    "id": "uuid-img-2",
+                    "propertyId": "uuid-property",
+                    "imageUrl": "https://images.unsplash.com/photo-1582719478250-c89402bb17cb?auto=format&fit=crop&q=80&w=1200",
+                    "publicId": "property/uuid/img2",
+                    "isCover": false,
+                    "order": 1
+                  },
+                  {
+                    "id": "uuid-img-3",
+                    "propertyId": "uuid-property",
+                    "imageUrl": "https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&q=80&w=1200",
+                    "publicId": "property/uuid/img3",
+                    "isCover": false,
+                    "order": 2
+                  },
+                  {
+                    "id": "uuid-img-4",
+                    "propertyId": "uuid-property",
+                    "imageUrl": "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&q=80&w=1200",
+                    "publicId": "property/uuid/img4",
+                    "isCover": false,
+                    "order": 3
+                  }
+                ]
+              }
+            };
+            return mockResponse.success ? mockResponse.data : null;
         }
 
         // ==========================================
@@ -1317,6 +1348,34 @@
         }
 
         function renderRoomDetails(room) {
+            // Tiện ích dịch ngôn ngữ (Đa ngôn ngữ / translation helper)
+            const getTranslation = (field, defaultVal = '') => {
+                if (!field) return defaultVal;
+                if (typeof field === 'string') return field;
+                if (typeof field === 'object') {
+                    return field.vi || field.en || Object.values(field)[0] || defaultVal;
+                }
+                return defaultVal;
+            };
+
+            // Đảm bảo có danh sách lịch trống
+            let calendarsData = room.calendars || [];
+            if (calendarsData.length === 0) {
+                const today = new Date();
+                for (let i = -15; i < 45; i++) {
+                    const d = new Date();
+                    d.setDate(today.getDate() + i);
+                    const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                    const rand = Math.random();
+                    let status = 'available';
+                    if (rand < 0.25) status = 'booked';
+                    else if (rand < 0.35) status = 'pending';
+                    calendarsData.push({ date: dateStr, status });
+                }
+                room.calendars = calendarsData;
+            }
+            window.roomPreviewData = room;
+
             // Lưu và sắp xếp mảng ảnh toàn cục phục vụ slider điều khiển ảnh
             roomImages = room.images && room.images.length > 0 
                 ? [...room.images].sort((a, b) => a.order - b.order) 
@@ -1326,10 +1385,36 @@
             // Tiện ích format Tiền tệ VND
             const formatPrice = (price) => {
                 if (!price && price !== 0) return 'Liên hệ';
-                return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price);
+                const parsed = typeof price === 'string' ? parseFloat(price) : price;
+                if (isNaN(parsed)) return 'Liên hệ';
+                return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(parsed);
+            };
+
+            // Tự động sinh link bản đồ dựa trên mapLink, tọa độ, hoặc địa chỉ
+            const getMapLink = () => {
+                const mapLinkVal = getTranslation(room.mapLink);
+                if (mapLinkVal && mapLinkVal.trim() !== '') {
+                    return mapLinkVal;
+                }
+                const lat = room.latitude;
+                const lng = room.longitude;
+                if (lat && lng && typeof lat !== 'object' && typeof lng !== 'object') {
+                    const parsedLat = parseFloat(lat);
+                    const parsedLng = parseFloat(lng);
+                    if (!isNaN(parsedLat) && !isNaN(parsedLng)) {
+                        return `https://www.google.com/maps/search/?api=1&query=${parsedLat},${parsedLng}`;
+                    }
+                }
+                const addr = getTranslation(room.address);
+                if (addr && addr.trim() !== '') {
+                    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addr)}`;
+                }
+                // Fallback mặc định cho tất cả các phòng để luôn hiển thị bản đồ
+                return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("Hạ Long, Quảng Ninh")}`;
             };
 
             // Dịch view hướng phòng
+            const rawView = getTranslation(room.view);
             const viewMap = {
                 'sea': 'Hướng biển',
                 'city': 'Hướng thành phố',
@@ -1337,7 +1422,7 @@
                 'pool': 'Hướng hồ bơi',
                 'lake': 'Hướng hồ'
             };
-            const viewName = viewMap[room.view] || room.view;
+            const viewName = viewMap[rawView] || rawView || 'Hướng biển';
 
             // Dịch loại chỗ nghỉ
             const typeMap = {
@@ -1381,7 +1466,7 @@
 
                     itemsHTML += `
                         <div class="gallery-img-item">
-                            <img src="${img.imageUrl}" alt="${room.name}" onclick="openLightbox('${img.imageUrl}')">
+                            <img src="${img.imageUrl}" alt="${getTranslation(room.name)}" onclick="openLightbox('${img.imageUrl}')">
                             ${overlayHTML}
                         </div>
                     `;
@@ -1411,7 +1496,7 @@
                 const tags = allTags.map(item => `
                     <span class="amenity-tag">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="color:var(--accent);"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                        ${item}
+                        ${getTranslation(item)}
                     </span>
                 `).join('');
                 return `
@@ -1484,11 +1569,12 @@
                                     ${typeName ? `<span class="badge badge-type">${typeName}</span>` : ''}
                                     ${viewName ? `<span class="badge badge-view">${viewName}</span>` : ''}
                                     ${statusHtml}
+                                    ${room.isHot ? `<span class="badge badge-hot" style="background:#FEF2F2; color:#EF4444; border:1px solid #FCA5A5;">🔥 Hot</span>` : ''}
                                 </div>
-                                <h1>${room.name}</h1>
+                                <h1>${getTranslation(room.name)}</h1>
                                 <p class="address-text">
                                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                                    ${room.mapLink ? `<a href="${room.mapLink}" target="_blank" class="map-link">${room.address || 'Đang cập nhật địa chỉ'}</a>` : (room.address || 'Đang cập nhật địa chỉ')}
+                                     ${getMapLink() ? `<a href="${getMapLink()}" target="_blank" class="map-link">${getTranslation(room.address) || 'Đang cập nhật địa chỉ'}</a>` : (getTranslation(room.address) || 'Đang cập nhật địa chỉ')}
                                 </p>
                             </div>
 
@@ -1496,15 +1582,72 @@
                             ${getGalleryHTML()}
 
                             <!-- Mô tả -->
-                            ${room.description ? `
+                            ${getTranslation(room.description) ? `
                             <div class="card-section">
                                 <h3 class="section-title">Giới thiệu chỗ nghỉ</h3>
-                                <div class="description-text">${room.description}</div>
+                                <div class="description-text">${getTranslation(room.description)}</div>
                             </div>
                             ` : ''}
 
                             <!-- Tiện ích -->
                             ${getAmenitiesHTML()}
+
+                            <!-- Đánh giá & Phản hồi (Rating Breakdown) -->
+                            ${room.ratingBreakdown || room.rating ? `
+                            <div class="card-section reviews-breakdown-card" style="padding: 1.75rem; border-radius: var(--radius-md); background: #FFFFFF; border: 1px solid var(--border);">
+                                <h3 class="section-title" style="margin-bottom: 1.5rem;">Đánh giá từ khách hàng</h3>
+                                <div class="reviews-summary-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.5rem; align-items: center;">
+                                    <div class="overall-rating-box" style="text-align: center; padding: 1.5rem; background: #F8FAFC; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 1px solid var(--border);">
+                                        <div style="font-size: 3rem; font-weight: 900; color: var(--primary); line-height: 1;">${room.rating || (room.ratingBreakdown ? room.ratingBreakdown.overall : '0')}</div>
+                                        <div class="stars" style="margin: 0.5rem 0; color: var(--accent); font-size: 1.25rem;">★ ★ ★ ★ ★</div>
+                                        <div style="font-size: 0.85rem; font-weight: 600; color: var(--text-muted);">${room.reviewCount || (room.ratingBreakdown ? room.ratingBreakdown.count : '0')} lượt đánh giá</div>
+                                    </div>
+                                    
+                                    ${room.ratingBreakdown ? `
+                                    <div class="breakdown-list" style="display: grid; grid-template-columns: 1fr; gap: 0.6rem;">
+                                        ${[
+                                            { label: 'Độ sạch sẽ', val: room.ratingBreakdown.cleanliness },
+                                            { label: 'Vị trí', val: room.ratingBreakdown.location },
+                                            { label: 'Tiện nghi', val: room.ratingBreakdown.amenities },
+                                            { label: 'Dịch vụ', val: room.ratingBreakdown.service },
+                                            { label: 'Giá trị', val: room.ratingBreakdown.value },
+                                            { label: 'Độ chính xác', val: room.ratingBreakdown.accuracy }
+                                        ].map(item => item.val ? `
+                                            <div class="breakdown-item" style="display: flex; flex-direction: column; gap: 0.25rem;">
+                                                <div style="display: flex; justify-content: space-between; font-size: 0.825rem; font-weight: 600; color: var(--text-desc);">
+                                                    <span>${item.label}</span>
+                                                    <span>${item.val}/5</span>
+                                                </div>
+                                                <div style="height: 6px; background: #E2E8F0; border-radius: 3px; overflow: hidden;">
+                                                    <div style="width: ${(item.val / 5) * 100}%; height: 100%; background: var(--accent); border-radius: 3px;"></div>
+                                                </div>
+                                            </div>
+                                        ` : '').join('')}
+                                    </div>
+                                    ` : ''}
+                                </div>
+                            </div>
+                            ` : ''}
+
+                            <!-- Chủ nhà (Host Info) -->
+                            ${room.host ? `
+                            <div class="card-section host-card-luxury" style="display: flex; align-items: center; gap: 1.25rem; padding: 1.5rem; border-radius: var(--radius-md); background: linear-gradient(to right, #FFFFFF, #F8FAFC); border: 1px solid var(--border);">
+                                <div class="host-avatar-wrapper" style="position: relative;">
+                                    <img src="${room.host.avatarUrl || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&q=80&w=150'}" alt="${room.host.name}" style="width: 65px; height: 65px; border-radius: 50%; object-fit: cover; border: 2px solid var(--accent);">
+                                    ${room.host.isKycVerified ? `
+                                    <span class="kyc-badge" style="position: absolute; bottom: 0; right: 0; background: var(--success); color: white; border-radius: 50%; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; border: 2px solid white; font-size: 10px; font-weight: bold;" title="Đã xác minh danh tính">✓</span>
+                                    ` : ''}
+                                </div>
+                                <div class="host-details" style="flex: 1;">
+                                    <h4 style="font-size: 1.05rem; font-weight: 750; color: var(--primary); margin-bottom: 0.25rem;">Chủ nhà: ${room.host.name}</h4>
+                                    <div class="host-meta" style="display: flex; flex-wrap: wrap; gap: 1rem; font-size: 0.85rem; color: var(--text-muted); font-weight: 500;">
+                                        ${room.host.memberSince ? `<span>Tham gia từ: ${room.host.memberSince}</span>` : ''}
+                                        ${room.host.totalProperties ? `<span>Số chỗ nghỉ: ${room.host.totalProperties}</span>` : ''}
+                                        ${room.host.responseRate ? `<span>Tỷ lệ phản hồi: ${room.host.responseRate}%</span>` : ''}
+                                    </div>
+                                </div>
+                            </div>
+                            ` : ''}
 
                             <!-- Lịch trống phòng -->
                             ${getCalendarHTML()}
@@ -1526,10 +1669,10 @@
                                         <span class="rule-value">${room.cancellationPolicy === 0 ? 'Hủy miễn phí trước 24h' : 'Tiêu chuẩn'}</span>
                                     </div>
                                 </div>
-                                ${room.rules ? `
+                                ${getTranslation(room.rules) ? `
                                 <div class="rules-text">
                                     <strong>Nội quy chỗ nghỉ:</strong>
-                                    <p style="white-space: pre-line;">${room.rules}</p>
+                                    <p style="white-space: pre-line;">${getTranslation(room.rules)}</p>
                                 </div>
                                 ` : ''}
                             </div>
@@ -1569,14 +1712,14 @@
                                 </div>
 
                                 <div class="action-buttons" style="margin-bottom: 0;">
-                                    ${room.mapLink ? `<a href="${room.mapLink}" target="_blank" class="btn-secondary">Mở bản đồ đường đi</a>` : ''}
+                                    ${getMapLink() ? `<a href="${getMapLink()}" target="_blank" class="btn-secondary">Mở bản đồ đường đi</a>` : ''}
                                 </div>
                             </div>
                         </div>
                     </div>
                 </div>
             `;
-            
+
             // Render lịch trống ngay sau khi giao diện chính được dựng xong
             renderCalendarGrid();
         }

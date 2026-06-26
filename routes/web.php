@@ -15,6 +15,22 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 // App Webview: Hiển thị giao diện xem phòng tĩnh từ app trên Subdomain riêng biệt
 $miniwebDomain = env('MINIWEB_DOMAIN');
 $previewRoomHandler = function (\Illuminate\Http\Request $request, $id) {
+    // Thử gọi API thật để lấy dữ liệu thuộc tính bằng slug ($id)
+    $apiData = null;
+    if ($id && $id !== 'demo-123' && $id !== 'error' && $id !== 'notfound') {
+        try {
+            $response = \Illuminate\Support\Facades\Http::timeout(8)->get("https://api.halong24h.com/properties/public/{$id}");
+            if ($response->successful()) {
+                $resBody = $response->json();
+                if (isset($resBody['success']) && $resBody['success'] && isset($resBody['data'])) {
+                    $apiData = $resBody['data'];
+                }
+            }
+        } catch (\Exception $e) {
+            // Không thành công thì bỏ qua để sử dụng Mock data làm fallback
+        }
+    }
+
     // Tạo danh sách ngày lịch trống ngẫu nhiên (60 ngày từ hôm nay)
     $calendars = [];
     $today = new \DateTime();
@@ -34,8 +50,11 @@ $previewRoomHandler = function (\Illuminate\Http\Request $request, $id) {
         ];
     }
 
-    $data = [
-        "id" => $id,
+    if ($apiData) {
+        $data = $apiData;
+    } else {
+        $data = [
+            "id" => $id,
         "name" => "Villa Vịnh Xanh",
         "type" => 0,
         "code" => "VL001",
@@ -111,6 +130,7 @@ $previewRoomHandler = function (\Illuminate\Http\Request $request, $id) {
         ],
         "calendars" => $calendars
     ];
+    }
 
     if ($request->wantsJson() || $request->ajax()) {
         return response()->json([
