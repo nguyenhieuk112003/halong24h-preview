@@ -46,6 +46,34 @@ function nextImage() {
     selectedImageIndex.value = (selectedImageIndex.value + 1) % images.value.length;
 }
 
+// Swipe support
+let touchStartX = 0;
+let touchStartY = 0;
+
+function handleTouchStart(event) {
+    touchStartX = event.changedTouches[0].screenX;
+    touchStartY = event.changedTouches[0].screenY;
+}
+
+function handleTouchEnd(event) {
+    const touchEndX = event.changedTouches[0].screenX;
+    const touchEndY = event.changedTouches[0].screenY;
+    
+    const diffX = touchEndX - touchStartX;
+    const diffY = touchEndY - touchStartY;
+    const threshold = 50;
+    
+    if (Math.abs(diffX) > Math.abs(diffY)) {
+        if (Math.abs(diffX) > threshold) {
+            if (diffX > 0) {
+                prevImage();
+            } else {
+                nextImage();
+            }
+        }
+    }
+}
+
 function tr(obj, fallback = '') {
     if (!obj) return fallback;
     if (typeof obj === 'string') return obj;
@@ -171,7 +199,7 @@ const groupedFacilities = computed(() => {
                 leave-from-class="opacity-100"
                 leave-to-class="opacity-0"
             >
-                <div v-if="lightboxOpen" class="fixed inset-0 z-[100] bg-black/95 flex items-center justify-center" @click.self="closeLightbox">
+                <div v-if="lightboxOpen" class="fixed inset-0 z-[100] bg-black/95 flex items-center justify-center" @touchstart="handleTouchStart" @touchend="handleTouchEnd">
                     <!-- Close button -->
                     <button @click="closeLightbox" class="absolute top-6 right-6 text-white/70 hover:text-white transition-colors z-10">
                         <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>

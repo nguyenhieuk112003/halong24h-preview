@@ -1141,7 +1141,7 @@
     </div>
 
     <!-- Lightbox Modal -->
-    <div id="image-lightbox" class="lightbox-modal" onclick="closeLightbox()">
+    <div id="image-lightbox" class="lightbox-modal">
         <span class="lightbox-close" onclick="closeLightbox()">&times;</span>
         
         <button class="lightbox-nav-btn lightbox-prev-btn" onclick="navigateLightbox(-1); event.stopPropagation();" aria-label="Ảnh trước">
@@ -1845,6 +1845,45 @@
                 }
             }
         });
+
+        // Hỗ trợ vuốt chuyển ảnh trên mobile (Swipe gestures)
+        let touchStartX = 0;
+        let touchStartY = 0;
+        let touchEndX = 0;
+        let touchEndY = 0;
+        
+        const lightboxContainer = document.getElementById('image-lightbox');
+        if (lightboxContainer) {
+            lightboxContainer.addEventListener('touchstart', function(event) {
+                touchStartX = event.changedTouches[0].screenX;
+                touchStartY = event.changedTouches[0].screenY;
+            }, { passive: true });
+            
+            lightboxContainer.addEventListener('touchend', function(event) {
+                touchEndX = event.changedTouches[0].screenX;
+                touchEndY = event.changedTouches[0].screenY;
+                handleSwipeGesture();
+            }, { passive: true });
+        }
+        
+        function handleSwipeGesture() {
+            const threshold = 50; // Khoảng cách vuốt tối thiểu (px)
+            const diffX = touchEndX - touchStartX;
+            const diffY = touchEndY - touchStartY;
+            
+            // Chỉ xử lý vuốt ngang khi chuyển động ngang lớn hơn chuyển động dọc
+            if (Math.abs(diffX) > Math.abs(diffY)) {
+                if (Math.abs(diffX) > threshold) {
+                    if (diffX > 0) {
+                        // Vuốt sang phải -> Ảnh trước
+                        navigateLightbox(-1);
+                    } else {
+                        // Vuốt sang trái -> Ảnh tiếp theo
+                        navigateLightbox(1);
+                    }
+                }
+            }
+        }
 
         // ==========================================
         // 5. MODULE: CHƯƠNG TRÌNH CHÍNH (INIT FLOW)

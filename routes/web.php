@@ -9,12 +9,9 @@ use App\Http\Controllers\Guest\BlogController;
 use App\Http\Controllers\Guest\ContactController;
 use Illuminate\Support\Facades\Route;
 
-// Public routes
-Route::get('/', [HomeController::class, 'index'])->name('home');
-
 // App Webview: Hiển thị giao diện xem phòng tĩnh từ app trên Subdomain riêng biệt
 $miniwebDomain = env('MINIWEB_DOMAIN');
-$previewRoomHandler = function (\Illuminate\Http\Request $request, $id) {
+$previewRoomHandler = function (\Illuminate\Http\Request $request, $id = 'demo-123') {
     // Thử gọi API thật để lấy dữ liệu thuộc tính bằng slug ($id)
     $apiData = null;
     if ($id && $id !== 'demo-123' && $id !== 'error' && $id !== 'notfound') {
@@ -143,46 +140,56 @@ $previewRoomHandler = function (\Illuminate\Http\Request $request, $id) {
     return view('room-preview', ['roomData' => $data]);
 };
 
+// Public routes (Mặc định vào thẳng trang preview)
+Route::get('/', function (\Illuminate\Http\Request $request) use ($previewRoomHandler) {
+    return $previewRoomHandler($request, 'demo-123');
+})->name('home');
+
 if ($miniwebDomain) {
     Route::domain($miniwebDomain)->group(function () use ($previewRoomHandler) {
-        Route::get('/preview-room/{id}', $previewRoomHandler)->name('miniweb.room.preview');
+        Route::get('/preview-room/{id?}', $previewRoomHandler)->name('miniweb.room.preview');
     });
 } else {
     // Nếu chưa cấu hình domain riêng thì vẫn chạy trên domain chính
-    Route::get('/preview-room/{id}', $previewRoomHandler)->name('room.preview');
+    Route::get('/preview-room/{id?}', $previewRoomHandler)->name('room.preview');
 }
 
-// Rooms
-Route::get('/rooms', [RoomController::class, 'index'])->name('rooms.index');
-Route::get('/rooms/{room:slug}', [RoomController::class, 'show'])->name('rooms.show');
+// // Rooms
+// Route::get('/rooms', [RoomController::class, 'index'])->name('rooms.index');
+// Route::get('/rooms/{room:slug}', [RoomController::class, 'show'])->name('rooms.show');
 
-// Cruises
-Route::get('/cruises', [CruiseController::class, 'index'])->name('cruises.index');
-Route::get('/cruises/{cruise:slug}', [CruiseController::class, 'show'])->name('cruises.show');
+// // Cruises
+// Route::get('/cruises', [CruiseController::class, 'index'])->name('cruises.index');
+// Route::get('/cruises/{cruise:slug}', [CruiseController::class, 'show'])->name('cruises.show');
 
-// Booking
-Route::get('/booking/confirm/{room}', [BookingController::class, 'confirm'])->name('booking.confirm');
-Route::post('/booking/check-availability', [BookingController::class, 'checkAvailability'])->name('booking.check')->middleware('throttle:booking');
-Route::post('/booking/store', [BookingController::class, 'store'])->name('booking.store')->middleware('throttle:booking');
-Route::get('/booking/success', [BookingController::class, 'success'])->name('booking.success');
+// // Booking
+// Route::get('/booking/confirm/{room}', [BookingController::class, 'confirm'])->name('booking.confirm');
+// Route::post('/booking/check-availability', [BookingController::class, 'checkAvailability'])->name('booking.check')->middleware('throttle:booking');
+// Route::post('/booking/store', [BookingController::class, 'store'])->name('booking.store')->middleware('throttle:booking');
+// Route::get('/booking/success', [BookingController::class, 'success'])->name('booking.success');
 
-// Auth routes
-Route::middleware('guest')->group(function () {
-    Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
-    Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
-    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:login');
+// // Auth routes
+// Route::middleware('guest')->group(function () {
+//     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+//     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
+//     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
+//     Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:login');
+// });
+// Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth');
+
+// // Blog
+// Route::get('/blog', [BlogController::class, 'index'])->name('blog.index');
+// Route::get('/blog/{blog:slug}', [BlogController::class, 'show'])->name('blog.show');
+
+// // Static pages
+// Route::get('/contact', fn() => \Inertia\Inertia::render('Contact'))->name('contact');
+// Route::post('/contact', [ContactController::class, 'store'])->name('contact.store')->middleware('throttle:contact');
+// Route::get('/services', function () {
+//     $services = \App\Models\TouristService::where('is_active', true)->orderBy('sort_order')->get();
+//     return \Inertia\Inertia::render('Services/Index', ['services' => $services]);
+// })->name('services.index');
+
+// Fallback: Khi không khớp với bất kỳ endpoint nào thì mặc định vào trang preview
+Route::fallback(function (\Illuminate\Http\Request $request) use ($previewRoomHandler) {
+    return $previewRoomHandler($request, 'demo-123');
 });
-Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth');
-
-// Blog
-Route::get('/blog', [BlogController::class, 'index'])->name('blog.index');
-Route::get('/blog/{blog:slug}', [BlogController::class, 'show'])->name('blog.show');
-
-// Static pages
-Route::get('/contact', fn() => \Inertia\Inertia::render('Contact'))->name('contact');
-Route::post('/contact', [ContactController::class, 'store'])->name('contact.store')->middleware('throttle:contact');
-Route::get('/services', function () {
-    $services = \App\Models\TouristService::where('is_active', true)->orderBy('sort_order')->get();
-    return \Inertia\Inertia::render('Services/Index', ['services' => $services]);
-})->name('services.index');
