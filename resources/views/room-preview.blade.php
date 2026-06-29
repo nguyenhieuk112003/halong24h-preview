@@ -1434,8 +1434,8 @@
             };
             const typeName = typeMap[room.type] !== undefined ? typeMap[room.type] : 'Phòng';
 
-            // Trạng thái phòng
-            const statusHtml = room.isActive 
+            // Trạng thái phòng (Mặc định là đang hoạt động nếu API không trả về trường isActive)
+            const statusHtml = (room.isActive !== false) 
                 ? `<span class="badge badge-status-active">Đang hoạt động</span>`
                 : `<span class="badge badge-status-inactive">Tạm ngưng nhận khách</span>`;
 
@@ -1552,13 +1552,6 @@
             // Tạo Layout HTML chính
             appContainer.innerHTML = `
                 <div class="luxury-detail-wrapper">
-                    <!-- Brand Header -->
-                    <header class="brand-header">
-                        <div class="brand-logo">
-                            <span class="logo-text">HALONG<span class="logo-highlight">24H</span></span>
-                        </div>
-                    </header>
-
                     <div class="layout-grid">
                         <!-- Cột Trái: Thông tin chính -->
                         <div class="main-column">
