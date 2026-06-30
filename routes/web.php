@@ -9,7 +9,8 @@ $previewRoomHandler = function (\Illuminate\Http\Request $request, $slug = 'demo
     $apiData = null;
     if ($slug && $slug !== 'demo-123' && $slug !== 'error' && $slug !== 'notfound') {
         try {
-            $response = \Illuminate\Support\Facades\Http::timeout(8)->get("https://api.halong24h.com/properties/public/{$slug}");
+            $apiBaseUrl = env('API_BASE_URL', 'https://api.halong24h.com');
+            $response = \Illuminate\Support\Facades\Http::timeout(8)->get("{$apiBaseUrl}/properties/public/{$slug}");
             if ($response->successful()) {
                 $resBody = $response->json();
                 if (isset($resBody['success']) && $resBody['success'] && isset($resBody['data'])) {
@@ -130,24 +131,27 @@ $previewRoomHandler = function (\Illuminate\Http\Request $request, $slug = 'demo
         ]);
     }
 
-    return view('room-preview', ['roomData' => $data]);
+    return view('room-preview', [
+        'roomData' => $data,
+        'apiBaseUrl' => env('API_BASE_URL', 'https://api.halong24h.com')
+    ]);
 };
 
-// Public routes (Mặc định vào thẳng trang preview)
+// Public routes (Mặc định trang trắng ở trang chủ)
 Route::get('/', function () {
-    return redirect('/properties/public');
+    return '';
 })->name('home');
 
 if ($miniwebDomain) {
     Route::domain($miniwebDomain)->group(function () use ($previewRoomHandler) {
-        Route::get('/properties/public/{slug?}', $previewRoomHandler)->name('miniweb.room.preview');
+        Route::get('/properties/public/{slug}', $previewRoomHandler)->name('miniweb.room.preview');
     });
 } else {
     // Nếu chưa cấu hình domain riêng thì vẫn chạy trên domain chính
-    Route::get('/properties/public/{slug?}', $previewRoomHandler)->name('room.preview');
+    Route::get('/properties/public/{slug}', $previewRoomHandler)->name('room.preview');
 }
 
-// Fallback: Khi không khớp với bất kỳ endpoint nào thì mặc định vào trang preview
-Route::fallback(function (\Illuminate\Http\Request $request) use ($previewRoomHandler) {
-    return $previewRoomHandler($request, 'demo-123');
+// Fallback: Khi không khớp với bất kỳ endpoint nào thì trả về trang trắng 404
+Route::fallback(function () {
+    return response('', 404);
 });

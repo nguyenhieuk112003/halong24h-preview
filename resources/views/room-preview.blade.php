@@ -1162,6 +1162,7 @@
         let currentImageIndex = 0;
         let roomImages = [];
         const serverRoomData = @json($roomData ?? null);
+        const apiBaseUrl = "{{ $apiBaseUrl ?? 'https://api.halong24h.com' }}";
 
         // ==========================================
         // 1. MODULE: LẤY ID/TOKEN TỪ URL
@@ -1197,7 +1198,7 @@
             try {
                 // Thử kết nối API thật trực tiếp từ client-side
                 if (identifier && identifier !== 'demo-123' && identifier !== 'error' && identifier !== 'notfound') {
-                    const response = await fetch(`https://api.halong24h.com/properties/public/${identifier}`);
+                    const response = await fetch(`${apiBaseUrl}/properties/public/${identifier}`);
                     if (!response.ok) {
                         if (response.status === 404) return null;
                         throw new Error(`Lỗi server: ${response.status}`);
